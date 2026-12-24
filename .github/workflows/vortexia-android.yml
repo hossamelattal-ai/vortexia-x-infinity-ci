@@ -38,6 +38,10 @@ on:
       checkpoint_mb:
         description: "Checkpoint size budget in MB (cache allowance is 10240)"
         default: "3800"
+      cache_gen:
+        description: "Continue from an earlier build tree: the source-hash prefix that produced it (blank = this bundle)"
+        required: false
+        default: ""
       fresh:
         description: "Ignore earlier stages and start clean"
         type: choice
@@ -76,6 +80,10 @@ jobs:
           # newer than the freshly unpacked sources, so ninja would keep them and link a binary that
           # does not match the source. With the hash in the key, a changed bundle starts clean.
           SRC_SHA=$(cut -c1-12 vortexia-src.tar.gz.sha256 2>/dev/null || echo nosha)
+          # cache_gen lets a run continue from a build tree produced by an earlier bundle. It is
+          # empty by default, so a new bundle never picks up an old tree by accident; the only way to
+          # reuse one is to pass its hash here on purpose.
+          if [ -n "${{ inputs.cache_gen }}" ]; then SRC_SHA="${{ inputs.cache_gen }}"; fi
           { echo "version=$WANT"; echo "src_sha=$SRC_SHA"; } | tee -a "$GITHUB_OUTPUT"
 
   s1:
@@ -140,15 +148,11 @@ jobs:
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
 
-      - name: Unpack checkpoint
-        if: inputs.fresh != 'true'
-        run: |
-          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
-            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
-          else
-            echo "no checkpoint; this stage starts from the beginning"
-          fi
-
+      # This step fetches the Chromium source and runs the layer integration. It must not be skipped
+      # because out/Default exists: a restored checkpoint brings out/Default but no source tree, and
+      # skipping the fetch there produced, in run 3, "ninja: error: rebuilding 'build.ninja':
+      # '../../build/util/LASTCHANGE.dummy', needed by 'build.ninja.stamp', missing and no known rule
+      # to make it". The test is for the source checkout itself.
       - name: Configure
         env:
           VERSION: ${{ needs.plan.outputs.version }}
@@ -158,10 +162,23 @@ jobs:
           FRESH: ${{ inputs.fresh }}
           WORK: ${{ steps.vol.outputs.workroot }}/vx
         run: |
-          if [ -d "$WORK/chromium/src/out/Default" ] && [ "$FRESH" != "true" ]; then
-            echo "build tree already configured; skipping prepare"
+          if [ -d "$WORK/chromium/src/.git" ] && [ -d "$WORK/chromium/src/out/Default" ] && [ "$FRESH" != "true" ]; then
+            echo "source tree and build dir already configured; skipping prepare"
           else
             bash "$WORK/vortexia-src/ci/prepare.sh"
+          fi
+
+      # Unpacking comes after the fetch on purpose. prepare.sh starts from a clean source tree
+      # (rm -rf src) when the checkout is missing, and it runs gn gen; a checkpoint unpacked before
+      # that would be deleted, and one unpacked before gn gen would be overwritten. Here it lands on
+      # a configured tree, which is exactly the state ninja expects to resume from.
+      - name: Unpack checkpoint
+        if: inputs.fresh != 'true'
+        run: |
+          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
+            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
+          else
+            echo "no checkpoint; this stage starts from the beginning"
           fi
 
       - name: Build
@@ -299,15 +316,11 @@ jobs:
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
 
-      - name: Unpack checkpoint
-        if: inputs.fresh != 'true'
-        run: |
-          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
-            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
-          else
-            echo "no checkpoint; this stage starts from the beginning"
-          fi
-
+      # This step fetches the Chromium source and runs the layer integration. It must not be skipped
+      # because out/Default exists: a restored checkpoint brings out/Default but no source tree, and
+      # skipping the fetch there produced, in run 3, "ninja: error: rebuilding 'build.ninja':
+      # '../../build/util/LASTCHANGE.dummy', needed by 'build.ninja.stamp', missing and no known rule
+      # to make it". The test is for the source checkout itself.
       - name: Configure
         env:
           VERSION: ${{ needs.plan.outputs.version }}
@@ -317,10 +330,23 @@ jobs:
           FRESH: ${{ inputs.fresh }}
           WORK: ${{ steps.vol.outputs.workroot }}/vx
         run: |
-          if [ -d "$WORK/chromium/src/out/Default" ] && [ "$FRESH" != "true" ]; then
-            echo "build tree already configured; skipping prepare"
+          if [ -d "$WORK/chromium/src/.git" ] && [ -d "$WORK/chromium/src/out/Default" ] && [ "$FRESH" != "true" ]; then
+            echo "source tree and build dir already configured; skipping prepare"
           else
             bash "$WORK/vortexia-src/ci/prepare.sh"
+          fi
+
+      # Unpacking comes after the fetch on purpose. prepare.sh starts from a clean source tree
+      # (rm -rf src) when the checkout is missing, and it runs gn gen; a checkpoint unpacked before
+      # that would be deleted, and one unpacked before gn gen would be overwritten. Here it lands on
+      # a configured tree, which is exactly the state ninja expects to resume from.
+      - name: Unpack checkpoint
+        if: inputs.fresh != 'true'
+        run: |
+          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
+            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
+          else
+            echo "no checkpoint; this stage starts from the beginning"
           fi
 
       - name: Build
@@ -458,15 +484,11 @@ jobs:
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
 
-      - name: Unpack checkpoint
-        if: inputs.fresh != 'true'
-        run: |
-          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
-            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
-          else
-            echo "no checkpoint; this stage starts from the beginning"
-          fi
-
+      # This step fetches the Chromium source and runs the layer integration. It must not be skipped
+      # because out/Default exists: a restored checkpoint brings out/Default but no source tree, and
+      # skipping the fetch there produced, in run 3, "ninja: error: rebuilding 'build.ninja':
+      # '../../build/util/LASTCHANGE.dummy', needed by 'build.ninja.stamp', missing and no known rule
+      # to make it". The test is for the source checkout itself.
       - name: Configure
         env:
           VERSION: ${{ needs.plan.outputs.version }}
@@ -476,10 +498,23 @@ jobs:
           FRESH: ${{ inputs.fresh }}
           WORK: ${{ steps.vol.outputs.workroot }}/vx
         run: |
-          if [ -d "$WORK/chromium/src/out/Default" ] && [ "$FRESH" != "true" ]; then
-            echo "build tree already configured; skipping prepare"
+          if [ -d "$WORK/chromium/src/.git" ] && [ -d "$WORK/chromium/src/out/Default" ] && [ "$FRESH" != "true" ]; then
+            echo "source tree and build dir already configured; skipping prepare"
           else
             bash "$WORK/vortexia-src/ci/prepare.sh"
+          fi
+
+      # Unpacking comes after the fetch on purpose. prepare.sh starts from a clean source tree
+      # (rm -rf src) when the checkout is missing, and it runs gn gen; a checkpoint unpacked before
+      # that would be deleted, and one unpacked before gn gen would be overwritten. Here it lands on
+      # a configured tree, which is exactly the state ninja expects to resume from.
+      - name: Unpack checkpoint
+        if: inputs.fresh != 'true'
+        run: |
+          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
+            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
+          else
+            echo "no checkpoint; this stage starts from the beginning"
           fi
 
       - name: Build
@@ -617,15 +652,11 @@ jobs:
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
 
-      - name: Unpack checkpoint
-        if: inputs.fresh != 'true'
-        run: |
-          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
-            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
-          else
-            echo "no checkpoint; this stage starts from the beginning"
-          fi
-
+      # This step fetches the Chromium source and runs the layer integration. It must not be skipped
+      # because out/Default exists: a restored checkpoint brings out/Default but no source tree, and
+      # skipping the fetch there produced, in run 3, "ninja: error: rebuilding 'build.ninja':
+      # '../../build/util/LASTCHANGE.dummy', needed by 'build.ninja.stamp', missing and no known rule
+      # to make it". The test is for the source checkout itself.
       - name: Configure
         env:
           VERSION: ${{ needs.plan.outputs.version }}
@@ -635,10 +666,23 @@ jobs:
           FRESH: ${{ inputs.fresh }}
           WORK: ${{ steps.vol.outputs.workroot }}/vx
         run: |
-          if [ -d "$WORK/chromium/src/out/Default" ] && [ "$FRESH" != "true" ]; then
-            echo "build tree already configured; skipping prepare"
+          if [ -d "$WORK/chromium/src/.git" ] && [ -d "$WORK/chromium/src/out/Default" ] && [ "$FRESH" != "true" ]; then
+            echo "source tree and build dir already configured; skipping prepare"
           else
             bash "$WORK/vortexia-src/ci/prepare.sh"
+          fi
+
+      # Unpacking comes after the fetch on purpose. prepare.sh starts from a clean source tree
+      # (rm -rf src) when the checkout is missing, and it runs gn gen; a checkpoint unpacked before
+      # that would be deleted, and one unpacked before gn gen would be overwritten. Here it lands on
+      # a configured tree, which is exactly the state ninja expects to resume from.
+      - name: Unpack checkpoint
+        if: inputs.fresh != 'true'
+        run: |
+          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
+            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
+          else
+            echo "no checkpoint; this stage starts from the beginning"
           fi
 
       - name: Build
@@ -776,15 +820,11 @@ jobs:
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
 
-      - name: Unpack checkpoint
-        if: inputs.fresh != 'true'
-        run: |
-          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
-            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
-          else
-            echo "no checkpoint; this stage starts from the beginning"
-          fi
-
+      # This step fetches the Chromium source and runs the layer integration. It must not be skipped
+      # because out/Default exists: a restored checkpoint brings out/Default but no source tree, and
+      # skipping the fetch there produced, in run 3, "ninja: error: rebuilding 'build.ninja':
+      # '../../build/util/LASTCHANGE.dummy', needed by 'build.ninja.stamp', missing and no known rule
+      # to make it". The test is for the source checkout itself.
       - name: Configure
         env:
           VERSION: ${{ needs.plan.outputs.version }}
@@ -794,10 +834,23 @@ jobs:
           FRESH: ${{ inputs.fresh }}
           WORK: ${{ steps.vol.outputs.workroot }}/vx
         run: |
-          if [ -d "$WORK/chromium/src/out/Default" ] && [ "$FRESH" != "true" ]; then
-            echo "build tree already configured; skipping prepare"
+          if [ -d "$WORK/chromium/src/.git" ] && [ -d "$WORK/chromium/src/out/Default" ] && [ "$FRESH" != "true" ]; then
+            echo "source tree and build dir already configured; skipping prepare"
           else
             bash "$WORK/vortexia-src/ci/prepare.sh"
+          fi
+
+      # Unpacking comes after the fetch on purpose. prepare.sh starts from a clean source tree
+      # (rm -rf src) when the checkout is missing, and it runs gn gen; a checkpoint unpacked before
+      # that would be deleted, and one unpacked before gn gen would be overwritten. Here it lands on
+      # a configured tree, which is exactly the state ninja expects to resume from.
+      - name: Unpack checkpoint
+        if: inputs.fresh != 'true'
+        run: |
+          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
+            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
+          else
+            echo "no checkpoint; this stage starts from the beginning"
           fi
 
       - name: Build
@@ -935,15 +988,11 @@ jobs:
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
 
-      - name: Unpack checkpoint
-        if: inputs.fresh != 'true'
-        run: |
-          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
-            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
-          else
-            echo "no checkpoint; this stage starts from the beginning"
-          fi
-
+      # This step fetches the Chromium source and runs the layer integration. It must not be skipped
+      # because out/Default exists: a restored checkpoint brings out/Default but no source tree, and
+      # skipping the fetch there produced, in run 3, "ninja: error: rebuilding 'build.ninja':
+      # '../../build/util/LASTCHANGE.dummy', needed by 'build.ninja.stamp', missing and no known rule
+      # to make it". The test is for the source checkout itself.
       - name: Configure
         env:
           VERSION: ${{ needs.plan.outputs.version }}
@@ -953,10 +1002,23 @@ jobs:
           FRESH: ${{ inputs.fresh }}
           WORK: ${{ steps.vol.outputs.workroot }}/vx
         run: |
-          if [ -d "$WORK/chromium/src/out/Default" ] && [ "$FRESH" != "true" ]; then
-            echo "build tree already configured; skipping prepare"
+          if [ -d "$WORK/chromium/src/.git" ] && [ -d "$WORK/chromium/src/out/Default" ] && [ "$FRESH" != "true" ]; then
+            echo "source tree and build dir already configured; skipping prepare"
           else
             bash "$WORK/vortexia-src/ci/prepare.sh"
+          fi
+
+      # Unpacking comes after the fetch on purpose. prepare.sh starts from a clean source tree
+      # (rm -rf src) when the checkout is missing, and it runs gn gen; a checkpoint unpacked before
+      # that would be deleted, and one unpacked before gn gen would be overwritten. Here it lands on
+      # a configured tree, which is exactly the state ninja expects to resume from.
+      - name: Unpack checkpoint
+        if: inputs.fresh != 'true'
+        run: |
+          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
+            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
+          else
+            echo "no checkpoint; this stage starts from the beginning"
           fi
 
       - name: Build
