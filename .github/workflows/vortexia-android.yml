@@ -57,6 +57,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.pin.outputs.version }}
+      src_sha: ${{ steps.pin.outputs.src_sha }}
     steps:
       - uses: actions/checkout@v4
       - id: pin
@@ -70,7 +71,12 @@ jobs:
           fi
           case "$WANT" in *[!0-9.]*|"") echo "invalid version: $WANT" >&2; exit 1 ;; esac
           [ "$(echo "$WANT" | awk -F. '{print NF}')" = "4" ] || { echo "version must be a.b.c.d" >&2; exit 1; }
-          echo "version=$WANT" | tee -a "$GITHUB_OUTPUT"
+          # The bundle hash keys the build-tree cache. Without it a re-sealed bundle can restore a
+          # checkpoint built from different VORTEXIA sources; restore.sh stamps those old objects
+          # newer than the freshly unpacked sources, so ninja would keep them and link a binary that
+          # does not match the source. With the hash in the key, a changed bundle starts clean.
+          SRC_SHA=$(cut -c1-12 vortexia-src.tar.gz.sha256 2>/dev/null || echo nosha)
+          { echo "version=$WANT"; echo "src_sha=$SRC_SHA"; } | tee -a "$GITHUB_OUTPUT"
 
   s1:
     needs: [plan]
@@ -121,9 +127,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s1
+          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s1
           restore-keys: |
-            vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
+            vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
 
       - name: Decrypt source
         env:
@@ -189,7 +195,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s1
+          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s1
 
       - name: Prune old checkpoints
         if: always()
@@ -197,8 +203,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          CURRENT="vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s1"
-          PREFIX="vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-"
+          CURRENT="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s1"
+          PREFIX="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-"
           gh api "repos/${{ github.repository }}/actions/caches?per_page=100" \
             --jq ".actions_caches[] | select(.key | startswith(\"$PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
             | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null; done || true
@@ -280,9 +286,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s2
+          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s2
           restore-keys: |
-            vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
+            vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
 
       - name: Decrypt source
         env:
@@ -348,7 +354,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s2
+          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s2
 
       - name: Prune old checkpoints
         if: always()
@@ -356,8 +362,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          CURRENT="vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s2"
-          PREFIX="vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-"
+          CURRENT="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s2"
+          PREFIX="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-"
           gh api "repos/${{ github.repository }}/actions/caches?per_page=100" \
             --jq ".actions_caches[] | select(.key | startswith(\"$PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
             | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null; done || true
@@ -439,9 +445,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s3
+          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s3
           restore-keys: |
-            vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
+            vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
 
       - name: Decrypt source
         env:
@@ -507,7 +513,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s3
+          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s3
 
       - name: Prune old checkpoints
         if: always()
@@ -515,8 +521,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          CURRENT="vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s3"
-          PREFIX="vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-"
+          CURRENT="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s3"
+          PREFIX="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-"
           gh api "repos/${{ github.repository }}/actions/caches?per_page=100" \
             --jq ".actions_caches[] | select(.key | startswith(\"$PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
             | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null; done || true
@@ -598,9 +604,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s4
+          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s4
           restore-keys: |
-            vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
+            vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
 
       - name: Decrypt source
         env:
@@ -666,7 +672,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s4
+          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s4
 
       - name: Prune old checkpoints
         if: always()
@@ -674,8 +680,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          CURRENT="vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s4"
-          PREFIX="vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-"
+          CURRENT="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s4"
+          PREFIX="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-"
           gh api "repos/${{ github.repository }}/actions/caches?per_page=100" \
             --jq ".actions_caches[] | select(.key | startswith(\"$PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
             | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null; done || true
@@ -757,9 +763,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s5
+          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s5
           restore-keys: |
-            vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
+            vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
 
       - name: Decrypt source
         env:
@@ -825,7 +831,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s5
+          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s5
 
       - name: Prune old checkpoints
         if: always()
@@ -833,8 +839,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          CURRENT="vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s5"
-          PREFIX="vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-"
+          CURRENT="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s5"
+          PREFIX="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-"
           gh api "repos/${{ github.repository }}/actions/caches?per_page=100" \
             --jq ".actions_caches[] | select(.key | startswith(\"$PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
             | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null; done || true
@@ -916,9 +922,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s6
+          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s6
           restore-keys: |
-            vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
+            vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
 
       - name: Decrypt source
         env:
@@ -984,7 +990,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s6
+          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s6
 
       - name: Prune old checkpoints
         if: always()
@@ -992,8 +998,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          CURRENT="vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s6"
-          PREFIX="vx-out-${{ inputs.version }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-"
+          CURRENT="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s6"
+          PREFIX="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-"
           gh api "repos/${{ github.repository }}/actions/caches?per_page=100" \
             --jq ".actions_caches[] | select(.key | startswith(\"$PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
             | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null; done || true
