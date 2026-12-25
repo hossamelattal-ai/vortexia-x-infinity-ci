@@ -38,6 +38,11 @@ on:
       checkpoint_mb:
         description: "Checkpoint size budget in MB (cache allowance is 10240)"
         default: "3800"
+      start_stage:
+        description: "First stage to run (s1..s6). Later stages continue from the newest checkpoint."
+        type: choice
+        options: ["s1", "s2", "s3", "s4", "s5", "s6"]
+        default: "s1"
       cache_gen:
         description: "Continue from an earlier build tree: the source-hash prefix that produced it (blank = this bundle)"
         required: false
@@ -62,6 +67,7 @@ jobs:
     outputs:
       version: ${{ steps.pin.outputs.version }}
       src_sha: ${{ steps.pin.outputs.src_sha }}
+      start_idx: ${{ steps.pin.outputs.start_idx }}
     steps:
       - uses: actions/checkout@v4
       - id: pin
@@ -84,11 +90,13 @@ jobs:
           # empty by default, so a new bundle never picks up an old tree by accident; the only way to
           # reuse one is to pass its hash here on purpose.
           if [ -n "${{ inputs.cache_gen }}" ]; then SRC_SHA="${{ inputs.cache_gen }}"; fi
-          { echo "version=$WANT"; echo "src_sha=$SRC_SHA"; } | tee -a "$GITHUB_OUTPUT"
+          START="${{ inputs.start_stage }}"
+          case "$START" in s[1-6]) ;; *) echo "invalid start_stage: $START" >&2; exit 1 ;; esac
+          { echo "version=$WANT"; echo "src_sha=$SRC_SHA"; echo "start_idx=${START#s}"; } | tee -a "$GITHUB_OUTPUT"
 
   s1:
     needs: [plan]
-    if: true
+    if: always() && needs.plan.outputs.start_idx == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     outputs:
@@ -256,7 +264,7 @@ jobs:
 
   s2:
     needs: [plan, s1]
-    if: needs.s1.outputs.finished == 'false'
+    if: always() && fromJSON(needs.plan.outputs.start_idx) <= 2 && (fromJSON(needs.plan.outputs.start_idx) == 2 || needs.s1.outputs.finished == 'false')
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     outputs:
@@ -424,7 +432,7 @@ jobs:
 
   s3:
     needs: [plan, s2]
-    if: needs.s2.outputs.finished == 'false'
+    if: always() && fromJSON(needs.plan.outputs.start_idx) <= 3 && (fromJSON(needs.plan.outputs.start_idx) == 3 || needs.s2.outputs.finished == 'false')
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     outputs:
@@ -592,7 +600,7 @@ jobs:
 
   s4:
     needs: [plan, s3]
-    if: needs.s3.outputs.finished == 'false'
+    if: always() && fromJSON(needs.plan.outputs.start_idx) <= 4 && (fromJSON(needs.plan.outputs.start_idx) == 4 || needs.s3.outputs.finished == 'false')
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     outputs:
@@ -760,7 +768,7 @@ jobs:
 
   s5:
     needs: [plan, s4]
-    if: needs.s4.outputs.finished == 'false'
+    if: always() && fromJSON(needs.plan.outputs.start_idx) <= 5 && (fromJSON(needs.plan.outputs.start_idx) == 5 || needs.s4.outputs.finished == 'false')
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     outputs:
@@ -928,7 +936,7 @@ jobs:
 
   s6:
     needs: [plan, s5]
-    if: needs.s5.outputs.finished == 'false'
+    if: always() && fromJSON(needs.plan.outputs.start_idx) <= 6 && (fromJSON(needs.plan.outputs.start_idx) == 6 || needs.s5.outputs.finished == 'false')
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     outputs:
