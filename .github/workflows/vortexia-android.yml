@@ -202,6 +202,44 @@ jobs:
           bash "$WORK/vortexia-src/ci/build.sh"
           bash "$WORK/vortexia-src/ci/size-report.sh" "$WORK" || true
 
+      # The APK is published whatever happened to ninja: a stage that stopped on its budget or on a
+      # failing edge still leaves a real file in out/Default/apks, and a build nobody can download is
+      # worth nothing. Signed here if a keystore is available, verified, hashed and uploaded.
+      - name: Publish APK
+        if: always()
+        env:
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          set +e
+          APK=$(find "$WORK/chromium/src/out/Default/apks" -maxdepth 1 -name '*.apk' 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then echo "no apk in out/Default/apks"; exit 0; fi
+          echo "apk: $APK ($(stat -c %s "$APK") bytes)"
+          BT=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          if [ -n "$BT" ] && [ -x "$BT/aapt2" ]; then
+            "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -4
+          fi
+          bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" || echo "signing reported a problem"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### APK"
+              echo '```'
+              ls -l "$WORK"/*.apk 2>/dev/null
+              sha256sum "$WORK"/*.apk 2>/dev/null
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload APK artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vortexia-apk-${{ github.run_id }}-s1
+          path: |
+            ${{ steps.vol.outputs.workroot }}/vx/*.apk
+            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Scrub the passphrase from logs
         if: always()
         env:
@@ -216,6 +254,16 @@ jobs:
         run: |
           if [ -d "$WORK/chromium/src/out/Default" ]; then
             bash "$WORK/vortexia-src/ci/checkpoint.sh" "$WORK" "$WORK/checkpoint" "${{ inputs.checkpoint_mb }}"
+          fi
+          # build.sh reports a stopped stage as finished=false and exits 0, so the failure step never
+          # runs. The reason still has to be readable, so it goes into the summary here.
+          if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
+            {
+              echo "### Last 40 lines of build.log"
+              echo '```'
+              tail -n 40 "$WORK/build.log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Save checkpoint
@@ -381,6 +429,44 @@ jobs:
           bash "$WORK/vortexia-src/ci/build.sh"
           bash "$WORK/vortexia-src/ci/size-report.sh" "$WORK" || true
 
+      # The APK is published whatever happened to ninja: a stage that stopped on its budget or on a
+      # failing edge still leaves a real file in out/Default/apks, and a build nobody can download is
+      # worth nothing. Signed here if a keystore is available, verified, hashed and uploaded.
+      - name: Publish APK
+        if: always()
+        env:
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          set +e
+          APK=$(find "$WORK/chromium/src/out/Default/apks" -maxdepth 1 -name '*.apk' 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then echo "no apk in out/Default/apks"; exit 0; fi
+          echo "apk: $APK ($(stat -c %s "$APK") bytes)"
+          BT=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          if [ -n "$BT" ] && [ -x "$BT/aapt2" ]; then
+            "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -4
+          fi
+          bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" || echo "signing reported a problem"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### APK"
+              echo '```'
+              ls -l "$WORK"/*.apk 2>/dev/null
+              sha256sum "$WORK"/*.apk 2>/dev/null
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload APK artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vortexia-apk-${{ github.run_id }}-s2
+          path: |
+            ${{ steps.vol.outputs.workroot }}/vx/*.apk
+            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Scrub the passphrase from logs
         if: always()
         env:
@@ -395,6 +481,16 @@ jobs:
         run: |
           if [ -d "$WORK/chromium/src/out/Default" ]; then
             bash "$WORK/vortexia-src/ci/checkpoint.sh" "$WORK" "$WORK/checkpoint" "${{ inputs.checkpoint_mb }}"
+          fi
+          # build.sh reports a stopped stage as finished=false and exits 0, so the failure step never
+          # runs. The reason still has to be readable, so it goes into the summary here.
+          if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
+            {
+              echo "### Last 40 lines of build.log"
+              echo '```'
+              tail -n 40 "$WORK/build.log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Save checkpoint
@@ -560,6 +656,44 @@ jobs:
           bash "$WORK/vortexia-src/ci/build.sh"
           bash "$WORK/vortexia-src/ci/size-report.sh" "$WORK" || true
 
+      # The APK is published whatever happened to ninja: a stage that stopped on its budget or on a
+      # failing edge still leaves a real file in out/Default/apks, and a build nobody can download is
+      # worth nothing. Signed here if a keystore is available, verified, hashed and uploaded.
+      - name: Publish APK
+        if: always()
+        env:
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          set +e
+          APK=$(find "$WORK/chromium/src/out/Default/apks" -maxdepth 1 -name '*.apk' 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then echo "no apk in out/Default/apks"; exit 0; fi
+          echo "apk: $APK ($(stat -c %s "$APK") bytes)"
+          BT=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          if [ -n "$BT" ] && [ -x "$BT/aapt2" ]; then
+            "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -4
+          fi
+          bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" || echo "signing reported a problem"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### APK"
+              echo '```'
+              ls -l "$WORK"/*.apk 2>/dev/null
+              sha256sum "$WORK"/*.apk 2>/dev/null
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload APK artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vortexia-apk-${{ github.run_id }}-s3
+          path: |
+            ${{ steps.vol.outputs.workroot }}/vx/*.apk
+            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Scrub the passphrase from logs
         if: always()
         env:
@@ -574,6 +708,16 @@ jobs:
         run: |
           if [ -d "$WORK/chromium/src/out/Default" ]; then
             bash "$WORK/vortexia-src/ci/checkpoint.sh" "$WORK" "$WORK/checkpoint" "${{ inputs.checkpoint_mb }}"
+          fi
+          # build.sh reports a stopped stage as finished=false and exits 0, so the failure step never
+          # runs. The reason still has to be readable, so it goes into the summary here.
+          if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
+            {
+              echo "### Last 40 lines of build.log"
+              echo '```'
+              tail -n 40 "$WORK/build.log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Save checkpoint
@@ -739,6 +883,44 @@ jobs:
           bash "$WORK/vortexia-src/ci/build.sh"
           bash "$WORK/vortexia-src/ci/size-report.sh" "$WORK" || true
 
+      # The APK is published whatever happened to ninja: a stage that stopped on its budget or on a
+      # failing edge still leaves a real file in out/Default/apks, and a build nobody can download is
+      # worth nothing. Signed here if a keystore is available, verified, hashed and uploaded.
+      - name: Publish APK
+        if: always()
+        env:
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          set +e
+          APK=$(find "$WORK/chromium/src/out/Default/apks" -maxdepth 1 -name '*.apk' 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then echo "no apk in out/Default/apks"; exit 0; fi
+          echo "apk: $APK ($(stat -c %s "$APK") bytes)"
+          BT=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          if [ -n "$BT" ] && [ -x "$BT/aapt2" ]; then
+            "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -4
+          fi
+          bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" || echo "signing reported a problem"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### APK"
+              echo '```'
+              ls -l "$WORK"/*.apk 2>/dev/null
+              sha256sum "$WORK"/*.apk 2>/dev/null
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload APK artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vortexia-apk-${{ github.run_id }}-s4
+          path: |
+            ${{ steps.vol.outputs.workroot }}/vx/*.apk
+            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Scrub the passphrase from logs
         if: always()
         env:
@@ -753,6 +935,16 @@ jobs:
         run: |
           if [ -d "$WORK/chromium/src/out/Default" ]; then
             bash "$WORK/vortexia-src/ci/checkpoint.sh" "$WORK" "$WORK/checkpoint" "${{ inputs.checkpoint_mb }}"
+          fi
+          # build.sh reports a stopped stage as finished=false and exits 0, so the failure step never
+          # runs. The reason still has to be readable, so it goes into the summary here.
+          if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
+            {
+              echo "### Last 40 lines of build.log"
+              echo '```'
+              tail -n 40 "$WORK/build.log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Save checkpoint
@@ -918,6 +1110,44 @@ jobs:
           bash "$WORK/vortexia-src/ci/build.sh"
           bash "$WORK/vortexia-src/ci/size-report.sh" "$WORK" || true
 
+      # The APK is published whatever happened to ninja: a stage that stopped on its budget or on a
+      # failing edge still leaves a real file in out/Default/apks, and a build nobody can download is
+      # worth nothing. Signed here if a keystore is available, verified, hashed and uploaded.
+      - name: Publish APK
+        if: always()
+        env:
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          set +e
+          APK=$(find "$WORK/chromium/src/out/Default/apks" -maxdepth 1 -name '*.apk' 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then echo "no apk in out/Default/apks"; exit 0; fi
+          echo "apk: $APK ($(stat -c %s "$APK") bytes)"
+          BT=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          if [ -n "$BT" ] && [ -x "$BT/aapt2" ]; then
+            "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -4
+          fi
+          bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" || echo "signing reported a problem"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### APK"
+              echo '```'
+              ls -l "$WORK"/*.apk 2>/dev/null
+              sha256sum "$WORK"/*.apk 2>/dev/null
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload APK artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vortexia-apk-${{ github.run_id }}-s5
+          path: |
+            ${{ steps.vol.outputs.workroot }}/vx/*.apk
+            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Scrub the passphrase from logs
         if: always()
         env:
@@ -932,6 +1162,16 @@ jobs:
         run: |
           if [ -d "$WORK/chromium/src/out/Default" ]; then
             bash "$WORK/vortexia-src/ci/checkpoint.sh" "$WORK" "$WORK/checkpoint" "${{ inputs.checkpoint_mb }}"
+          fi
+          # build.sh reports a stopped stage as finished=false and exits 0, so the failure step never
+          # runs. The reason still has to be readable, so it goes into the summary here.
+          if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
+            {
+              echo "### Last 40 lines of build.log"
+              echo '```'
+              tail -n 40 "$WORK/build.log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Save checkpoint
@@ -1097,6 +1337,44 @@ jobs:
           bash "$WORK/vortexia-src/ci/build.sh"
           bash "$WORK/vortexia-src/ci/size-report.sh" "$WORK" || true
 
+      # The APK is published whatever happened to ninja: a stage that stopped on its budget or on a
+      # failing edge still leaves a real file in out/Default/apks, and a build nobody can download is
+      # worth nothing. Signed here if a keystore is available, verified, hashed and uploaded.
+      - name: Publish APK
+        if: always()
+        env:
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          set +e
+          APK=$(find "$WORK/chromium/src/out/Default/apks" -maxdepth 1 -name '*.apk' 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then echo "no apk in out/Default/apks"; exit 0; fi
+          echo "apk: $APK ($(stat -c %s "$APK") bytes)"
+          BT=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          if [ -n "$BT" ] && [ -x "$BT/aapt2" ]; then
+            "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -4
+          fi
+          bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" || echo "signing reported a problem"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### APK"
+              echo '```'
+              ls -l "$WORK"/*.apk 2>/dev/null
+              sha256sum "$WORK"/*.apk 2>/dev/null
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload APK artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vortexia-apk-${{ github.run_id }}-s6
+          path: |
+            ${{ steps.vol.outputs.workroot }}/vx/*.apk
+            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Scrub the passphrase from logs
         if: always()
         env:
@@ -1111,6 +1389,16 @@ jobs:
         run: |
           if [ -d "$WORK/chromium/src/out/Default" ]; then
             bash "$WORK/vortexia-src/ci/checkpoint.sh" "$WORK" "$WORK/checkpoint" "${{ inputs.checkpoint_mb }}"
+          fi
+          # build.sh reports a stopped stage as finished=false and exits 0, so the failure step never
+          # runs. The reason still has to be readable, so it goes into the summary here.
+          if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
+            {
+              echo "### Last 40 lines of build.log"
+              echo '```'
+              tail -n 40 "$WORK/build.log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Save checkpoint
