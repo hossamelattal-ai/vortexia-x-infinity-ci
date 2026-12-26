@@ -263,7 +263,18 @@ jobs:
         if: failure()
         env:
           WORK: ${{ steps.vol.outputs.workroot }}/vx
-        run: bash "$WORK/vortexia-src/ci/diagnose.sh" "$WORK" || true
+        run: |
+          bash "$WORK/vortexia-src/ci/diagnose.sh" "$WORK" || true
+          # The job log is not readable from a phone or from an agent session, so the reason a stage
+          # stopped is written where it can be read: the run's step summary.
+          if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
+            {
+              echo "### Last 40 lines of build.log"
+              echo '```'
+              tail -n 40 "$WORK/build.log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   s2:
     needs: [plan, s1]
@@ -431,7 +442,18 @@ jobs:
         if: failure()
         env:
           WORK: ${{ steps.vol.outputs.workroot }}/vx
-        run: bash "$WORK/vortexia-src/ci/diagnose.sh" "$WORK" || true
+        run: |
+          bash "$WORK/vortexia-src/ci/diagnose.sh" "$WORK" || true
+          # The job log is not readable from a phone or from an agent session, so the reason a stage
+          # stopped is written where it can be read: the run's step summary.
+          if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
+            {
+              echo "### Last 40 lines of build.log"
+              echo '```'
+              tail -n 40 "$WORK/build.log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   s3:
     needs: [plan, s2]
@@ -599,7 +621,18 @@ jobs:
         if: failure()
         env:
           WORK: ${{ steps.vol.outputs.workroot }}/vx
-        run: bash "$WORK/vortexia-src/ci/diagnose.sh" "$WORK" || true
+        run: |
+          bash "$WORK/vortexia-src/ci/diagnose.sh" "$WORK" || true
+          # The job log is not readable from a phone or from an agent session, so the reason a stage
+          # stopped is written where it can be read: the run's step summary.
+          if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
+            {
+              echo "### Last 40 lines of build.log"
+              echo '```'
+              tail -n 40 "$WORK/build.log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   s4:
     needs: [plan, s3]
@@ -767,7 +800,18 @@ jobs:
         if: failure()
         env:
           WORK: ${{ steps.vol.outputs.workroot }}/vx
-        run: bash "$WORK/vortexia-src/ci/diagnose.sh" "$WORK" || true
+        run: |
+          bash "$WORK/vortexia-src/ci/diagnose.sh" "$WORK" || true
+          # The job log is not readable from a phone or from an agent session, so the reason a stage
+          # stopped is written where it can be read: the run's step summary.
+          if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
+            {
+              echo "### Last 40 lines of build.log"
+              echo '```'
+              tail -n 40 "$WORK/build.log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   s5:
     needs: [plan, s4]
@@ -935,7 +979,18 @@ jobs:
         if: failure()
         env:
           WORK: ${{ steps.vol.outputs.workroot }}/vx
-        run: bash "$WORK/vortexia-src/ci/diagnose.sh" "$WORK" || true
+        run: |
+          bash "$WORK/vortexia-src/ci/diagnose.sh" "$WORK" || true
+          # The job log is not readable from a phone or from an agent session, so the reason a stage
+          # stopped is written where it can be read: the run's step summary.
+          if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
+            {
+              echo "### Last 40 lines of build.log"
+              echo '```'
+              tail -n 40 "$WORK/build.log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   s6:
     needs: [plan, s5]
@@ -1103,4 +1158,15 @@ jobs:
         if: failure()
         env:
           WORK: ${{ steps.vol.outputs.workroot }}/vx
-        run: bash "$WORK/vortexia-src/ci/diagnose.sh" "$WORK" || true
+        run: |
+          bash "$WORK/vortexia-src/ci/diagnose.sh" "$WORK" || true
+          # The job log is not readable from a phone or from an agent session, so the reason a stage
+          # stopped is written where it can be read: the run's step summary.
+          if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
+            {
+              echo "### Last 40 lines of build.log"
+              echo '```'
+              tail -n 40 "$WORK/build.log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
