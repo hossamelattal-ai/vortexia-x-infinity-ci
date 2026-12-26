@@ -259,9 +259,13 @@ jobs:
           # runs. The reason still has to be readable, so it goes into the summary here.
           if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
             {
-              echo "### Last 40 lines of build.log"
+              echo "### Why the stage stopped"
               echo '```'
-              tail -n 40 "$WORK/build.log"
+              # The failure itself, with its message, not just the last lines: ninja prints FAILED
+              # followed by the command and the tool's own error text.
+              grep -n -B2 -A25 'FAILED:' "$WORK/build.log" | tail -n 60
+              echo '--- last lines ---'
+              tail -n 15 "$WORK/build.log"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -317,9 +321,13 @@ jobs:
           # stopped is written where it can be read: the run's step summary.
           if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
             {
-              echo "### Last 40 lines of build.log"
+              echo "### Why the stage stopped"
               echo '```'
-              tail -n 40 "$WORK/build.log"
+              # The failure itself, with its message, not just the last lines: ninja prints FAILED
+              # followed by the command and the tool's own error text.
+              grep -n -B2 -A25 'FAILED:' "$WORK/build.log" | tail -n 60
+              echo '--- last lines ---'
+              tail -n 15 "$WORK/build.log"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -486,9 +494,13 @@ jobs:
           # runs. The reason still has to be readable, so it goes into the summary here.
           if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
             {
-              echo "### Last 40 lines of build.log"
+              echo "### Why the stage stopped"
               echo '```'
-              tail -n 40 "$WORK/build.log"
+              # The failure itself, with its message, not just the last lines: ninja prints FAILED
+              # followed by the command and the tool's own error text.
+              grep -n -B2 -A25 'FAILED:' "$WORK/build.log" | tail -n 60
+              echo '--- last lines ---'
+              tail -n 15 "$WORK/build.log"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -544,9 +556,13 @@ jobs:
           # stopped is written where it can be read: the run's step summary.
           if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
             {
-              echo "### Last 40 lines of build.log"
+              echo "### Why the stage stopped"
               echo '```'
-              tail -n 40 "$WORK/build.log"
+              # The failure itself, with its message, not just the last lines: ninja prints FAILED
+              # followed by the command and the tool's own error text.
+              grep -n -B2 -A25 'FAILED:' "$WORK/build.log" | tail -n 60
+              echo '--- last lines ---'
+              tail -n 15 "$WORK/build.log"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -713,9 +729,13 @@ jobs:
           # runs. The reason still has to be readable, so it goes into the summary here.
           if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
             {
-              echo "### Last 40 lines of build.log"
+              echo "### Why the stage stopped"
               echo '```'
-              tail -n 40 "$WORK/build.log"
+              # The failure itself, with its message, not just the last lines: ninja prints FAILED
+              # followed by the command and the tool's own error text.
+              grep -n -B2 -A25 'FAILED:' "$WORK/build.log" | tail -n 60
+              echo '--- last lines ---'
+              tail -n 15 "$WORK/build.log"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -771,9 +791,13 @@ jobs:
           # stopped is written where it can be read: the run's step summary.
           if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
             {
-              echo "### Last 40 lines of build.log"
+              echo "### Why the stage stopped"
               echo '```'
-              tail -n 40 "$WORK/build.log"
+              # The failure itself, with its message, not just the last lines: ninja prints FAILED
+              # followed by the command and the tool's own error text.
+              grep -n -B2 -A25 'FAILED:' "$WORK/build.log" | tail -n 60
+              echo '--- last lines ---'
+              tail -n 15 "$WORK/build.log"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -940,9 +964,13 @@ jobs:
           # runs. The reason still has to be readable, so it goes into the summary here.
           if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
             {
-              echo "### Last 40 lines of build.log"
+              echo "### Why the stage stopped"
               echo '```'
-              tail -n 40 "$WORK/build.log"
+              # The failure itself, with its message, not just the last lines: ninja prints FAILED
+              # followed by the command and the tool's own error text.
+              grep -n -B2 -A25 'FAILED:' "$WORK/build.log" | tail -n 60
+              echo '--- last lines ---'
+              tail -n 15 "$WORK/build.log"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -998,9 +1026,13 @@ jobs:
           # stopped is written where it can be read: the run's step summary.
           if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
             {
-              echo "### Last 40 lines of build.log"
+              echo "### Why the stage stopped"
               echo '```'
-              tail -n 40 "$WORK/build.log"
+              # The failure itself, with its message, not just the last lines: ninja prints FAILED
+              # followed by the command and the tool's own error text.
+              grep -n -B2 -A25 'FAILED:' "$WORK/build.log" | tail -n 60
+              echo '--- last lines ---'
+              tail -n 15 "$WORK/build.log"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -1167,9 +1199,13 @@ jobs:
           # runs. The reason still has to be readable, so it goes into the summary here.
           if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
             {
-              echo "### Last 40 lines of build.log"
+              echo "### Why the stage stopped"
               echo '```'
-              tail -n 40 "$WORK/build.log"
+              # The failure itself, with its message, not just the last lines: ninja prints FAILED
+              # followed by the command and the tool's own error text.
+              grep -n -B2 -A25 'FAILED:' "$WORK/build.log" | tail -n 60
+              echo '--- last lines ---'
+              tail -n 15 "$WORK/build.log"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -1225,9 +1261,13 @@ jobs:
           # stopped is written where it can be read: the run's step summary.
           if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
             {
-              echo "### Last 40 lines of build.log"
+              echo "### Why the stage stopped"
               echo '```'
-              tail -n 40 "$WORK/build.log"
+              # The failure itself, with its message, not just the last lines: ninja prints FAILED
+              # followed by the command and the tool's own error text.
+              grep -n -B2 -A25 'FAILED:' "$WORK/build.log" | tail -n 60
+              echo '--- last lines ---'
+              tail -n 15 "$WORK/build.log"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -1394,9 +1434,13 @@ jobs:
           # runs. The reason still has to be readable, so it goes into the summary here.
           if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
             {
-              echo "### Last 40 lines of build.log"
+              echo "### Why the stage stopped"
               echo '```'
-              tail -n 40 "$WORK/build.log"
+              # The failure itself, with its message, not just the last lines: ninja prints FAILED
+              # followed by the command and the tool's own error text.
+              grep -n -B2 -A25 'FAILED:' "$WORK/build.log" | tail -n 60
+              echo '--- last lines ---'
+              tail -n 15 "$WORK/build.log"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -1452,9 +1496,13 @@ jobs:
           # stopped is written where it can be read: the run's step summary.
           if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f "$WORK/build.log" ]; then
             {
-              echo "### Last 40 lines of build.log"
+              echo "### Why the stage stopped"
               echo '```'
-              tail -n 40 "$WORK/build.log"
+              # The failure itself, with its message, not just the last lines: ninja prints FAILED
+              # followed by the command and the tool's own error text.
+              grep -n -B2 -A25 'FAILED:' "$WORK/build.log" | tail -n 60
+              echo '--- last lines ---'
+              tail -n 15 "$WORK/build.log"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
