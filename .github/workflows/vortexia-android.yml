@@ -53,8 +53,11 @@ on:
         options: ["false", "true"]
         default: "false"
 
+# One group per run, not per branch: stages inside a run are already chained with needs, so a
+# second run does not need to wait for the first. A run whose runner dies mid-step cannot be
+# cancelled reliably, and with a per-branch group it would block every later run behind it.
 concurrency:
-  group: vortexia-android-${{ github.ref }}
+  group: vortexia-android-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 
 permissions:
