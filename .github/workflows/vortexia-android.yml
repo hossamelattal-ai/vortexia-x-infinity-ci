@@ -33,8 +33,8 @@ on:
         description: "Parallel compile jobs"
         default: "4"
       deadline_minutes:
-        description: "Compile minutes per stage (355 is the job ceiling: 320 build + 20 pack + overhead)"
-        default: "320"
+        description: "Compile minutes per stage (355 is the job ceiling: ~25 prepare+restore, 280 build, 20 pack, 5 publish)"
+        default: "280"
       checkpoint_mb:
         description: "Checkpoint size budget in MB (cache allowance is 10240)"
         default: "3800"
