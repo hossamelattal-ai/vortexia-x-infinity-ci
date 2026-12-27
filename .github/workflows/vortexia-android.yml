@@ -228,11 +228,19 @@ jobs:
           if [ -n "$BT" ] && [ -x "$BT/aapt2" ]; then
             "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -4
           fi
-          bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" || echo "signing reported a problem"
+          # The signing output is carried into the summary on purpose: sign.sh prints which keystore
+          # it used and runs apksigner verify --print-certs, so the certificate fingerprint of the
+          # published file is in the log the stage leaves behind. A debug-signed file is named
+          # -debug-signed.apk and says so, so it can never be mistaken for the VORTEXIA key.
+          SIGN=$(bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" 2>&1) || echo "signing reported a problem"
+          echo "$SIGN"
           if [ -n "$GITHUB_STEP_SUMMARY" ]; then
             {
               echo "### APK"
               echo '```'
+              echo "--- signing ---"
+              echo "$SIGN" | tail -12
+              echo "--- files ---"
               ls -l "$WORK"/*.apk 2>/dev/null
               sha256sum "$WORK"/*.apk 2>/dev/null
               echo '```'
@@ -244,9 +252,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vortexia-apk-${{ github.run_id }}-s1
+          # Signed files only: an unsigned APK in out/Default/apks cannot be installed over a
+          # previous VORTEXIA build, so publishing it would only create a file that looks shippable
+          # and is not. When signing failed, the summary says so and the next stage publishes again.
           path: |
-            ${{ steps.vol.outputs.workroot }}/vx/*.apk
-            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
+            ${{ steps.vol.outputs.workroot }}/vx/*-signed.apk
           if-no-files-found: ignore
           retention-days: 7
 
@@ -474,11 +484,19 @@ jobs:
           if [ -n "$BT" ] && [ -x "$BT/aapt2" ]; then
             "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -4
           fi
-          bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" || echo "signing reported a problem"
+          # The signing output is carried into the summary on purpose: sign.sh prints which keystore
+          # it used and runs apksigner verify --print-certs, so the certificate fingerprint of the
+          # published file is in the log the stage leaves behind. A debug-signed file is named
+          # -debug-signed.apk and says so, so it can never be mistaken for the VORTEXIA key.
+          SIGN=$(bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" 2>&1) || echo "signing reported a problem"
+          echo "$SIGN"
           if [ -n "$GITHUB_STEP_SUMMARY" ]; then
             {
               echo "### APK"
               echo '```'
+              echo "--- signing ---"
+              echo "$SIGN" | tail -12
+              echo "--- files ---"
               ls -l "$WORK"/*.apk 2>/dev/null
               sha256sum "$WORK"/*.apk 2>/dev/null
               echo '```'
@@ -490,9 +508,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vortexia-apk-${{ github.run_id }}-s2
+          # Signed files only: an unsigned APK in out/Default/apks cannot be installed over a
+          # previous VORTEXIA build, so publishing it would only create a file that looks shippable
+          # and is not. When signing failed, the summary says so and the next stage publishes again.
           path: |
-            ${{ steps.vol.outputs.workroot }}/vx/*.apk
-            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
+            ${{ steps.vol.outputs.workroot }}/vx/*-signed.apk
           if-no-files-found: ignore
           retention-days: 7
 
@@ -720,11 +740,19 @@ jobs:
           if [ -n "$BT" ] && [ -x "$BT/aapt2" ]; then
             "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -4
           fi
-          bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" || echo "signing reported a problem"
+          # The signing output is carried into the summary on purpose: sign.sh prints which keystore
+          # it used and runs apksigner verify --print-certs, so the certificate fingerprint of the
+          # published file is in the log the stage leaves behind. A debug-signed file is named
+          # -debug-signed.apk and says so, so it can never be mistaken for the VORTEXIA key.
+          SIGN=$(bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" 2>&1) || echo "signing reported a problem"
+          echo "$SIGN"
           if [ -n "$GITHUB_STEP_SUMMARY" ]; then
             {
               echo "### APK"
               echo '```'
+              echo "--- signing ---"
+              echo "$SIGN" | tail -12
+              echo "--- files ---"
               ls -l "$WORK"/*.apk 2>/dev/null
               sha256sum "$WORK"/*.apk 2>/dev/null
               echo '```'
@@ -736,9 +764,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vortexia-apk-${{ github.run_id }}-s3
+          # Signed files only: an unsigned APK in out/Default/apks cannot be installed over a
+          # previous VORTEXIA build, so publishing it would only create a file that looks shippable
+          # and is not. When signing failed, the summary says so and the next stage publishes again.
           path: |
-            ${{ steps.vol.outputs.workroot }}/vx/*.apk
-            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
+            ${{ steps.vol.outputs.workroot }}/vx/*-signed.apk
           if-no-files-found: ignore
           retention-days: 7
 
@@ -966,11 +996,19 @@ jobs:
           if [ -n "$BT" ] && [ -x "$BT/aapt2" ]; then
             "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -4
           fi
-          bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" || echo "signing reported a problem"
+          # The signing output is carried into the summary on purpose: sign.sh prints which keystore
+          # it used and runs apksigner verify --print-certs, so the certificate fingerprint of the
+          # published file is in the log the stage leaves behind. A debug-signed file is named
+          # -debug-signed.apk and says so, so it can never be mistaken for the VORTEXIA key.
+          SIGN=$(bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" 2>&1) || echo "signing reported a problem"
+          echo "$SIGN"
           if [ -n "$GITHUB_STEP_SUMMARY" ]; then
             {
               echo "### APK"
               echo '```'
+              echo "--- signing ---"
+              echo "$SIGN" | tail -12
+              echo "--- files ---"
               ls -l "$WORK"/*.apk 2>/dev/null
               sha256sum "$WORK"/*.apk 2>/dev/null
               echo '```'
@@ -982,9 +1020,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vortexia-apk-${{ github.run_id }}-s4
+          # Signed files only: an unsigned APK in out/Default/apks cannot be installed over a
+          # previous VORTEXIA build, so publishing it would only create a file that looks shippable
+          # and is not. When signing failed, the summary says so and the next stage publishes again.
           path: |
-            ${{ steps.vol.outputs.workroot }}/vx/*.apk
-            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
+            ${{ steps.vol.outputs.workroot }}/vx/*-signed.apk
           if-no-files-found: ignore
           retention-days: 7
 
@@ -1212,11 +1252,19 @@ jobs:
           if [ -n "$BT" ] && [ -x "$BT/aapt2" ]; then
             "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -4
           fi
-          bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" || echo "signing reported a problem"
+          # The signing output is carried into the summary on purpose: sign.sh prints which keystore
+          # it used and runs apksigner verify --print-certs, so the certificate fingerprint of the
+          # published file is in the log the stage leaves behind. A debug-signed file is named
+          # -debug-signed.apk and says so, so it can never be mistaken for the VORTEXIA key.
+          SIGN=$(bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" 2>&1) || echo "signing reported a problem"
+          echo "$SIGN"
           if [ -n "$GITHUB_STEP_SUMMARY" ]; then
             {
               echo "### APK"
               echo '```'
+              echo "--- signing ---"
+              echo "$SIGN" | tail -12
+              echo "--- files ---"
               ls -l "$WORK"/*.apk 2>/dev/null
               sha256sum "$WORK"/*.apk 2>/dev/null
               echo '```'
@@ -1228,9 +1276,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vortexia-apk-${{ github.run_id }}-s5
+          # Signed files only: an unsigned APK in out/Default/apks cannot be installed over a
+          # previous VORTEXIA build, so publishing it would only create a file that looks shippable
+          # and is not. When signing failed, the summary says so and the next stage publishes again.
           path: |
-            ${{ steps.vol.outputs.workroot }}/vx/*.apk
-            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
+            ${{ steps.vol.outputs.workroot }}/vx/*-signed.apk
           if-no-files-found: ignore
           retention-days: 7
 
@@ -1458,11 +1508,19 @@ jobs:
           if [ -n "$BT" ] && [ -x "$BT/aapt2" ]; then
             "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -4
           fi
-          bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" || echo "signing reported a problem"
+          # The signing output is carried into the summary on purpose: sign.sh prints which keystore
+          # it used and runs apksigner verify --print-certs, so the certificate fingerprint of the
+          # published file is in the log the stage leaves behind. A debug-signed file is named
+          # -debug-signed.apk and says so, so it can never be mistaken for the VORTEXIA key.
+          SIGN=$(bash "$WORK/vortexia-src/ci/sign.sh" "$APK" "$WORK" 2>&1) || echo "signing reported a problem"
+          echo "$SIGN"
           if [ -n "$GITHUB_STEP_SUMMARY" ]; then
             {
               echo "### APK"
               echo '```'
+              echo "--- signing ---"
+              echo "$SIGN" | tail -12
+              echo "--- files ---"
               ls -l "$WORK"/*.apk 2>/dev/null
               sha256sum "$WORK"/*.apk 2>/dev/null
               echo '```'
@@ -1474,9 +1532,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vortexia-apk-${{ github.run_id }}-s6
+          # Signed files only: an unsigned APK in out/Default/apks cannot be installed over a
+          # previous VORTEXIA build, so publishing it would only create a file that looks shippable
+          # and is not. When signing failed, the summary says so and the next stage publishes again.
           path: |
-            ${{ steps.vol.outputs.workroot }}/vx/*.apk
-            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
+            ${{ steps.vol.outputs.workroot }}/vx/*-signed.apk
           if-no-files-found: ignore
           retention-days: 7
 
