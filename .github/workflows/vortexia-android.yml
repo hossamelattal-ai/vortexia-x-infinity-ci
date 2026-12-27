@@ -141,15 +141,6 @@ jobs:
           sudo swapon "$WORK/swapfile"
           free -h; df -h "$WORK"
 
-      - name: Restore checkpoint
-        if: inputs.fresh != 'true'
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s1
-          restore-keys: |
-            vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
-
       - name: Decrypt source
         env:
           VORTEXIA_SRC_KEY: ${{ secrets.VORTEXIA_SRC_KEY }}
@@ -158,6 +149,27 @@ jobs:
           bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$WORK"
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
+
+      # Which build tree this stage may continue from is decided here, before anything is restored, and
+      # printed: the key asked for, the key used, and whether it was a deliberate carry-over. A stage
+      # whose predecessor key is missing stops here rather than continuing from a different tree that
+      # merely shares a prefix. There are no restore-keys on the cache step: actions/cache would then
+      # take the newest key that matched a prefix, silently, which is the failure this step prevents.
+      - name: Resolve checkpoint key
+        id: ckpt
+        if: inputs.fresh != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BASE="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}"
+          bash "$WORK/vortexia-src/ci/resolve-checkpoint.sh" "$BASE" "1" "${{ github.run_id }}" "${{ inputs.cache_gen != '' }}"
+
+      - name: Restore checkpoint
+        if: inputs.fresh != 'true' && steps.ckpt.outputs.key != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
+          key: ${{ steps.ckpt.outputs.key }}
 
       # This step fetches the Chromium source and runs the layer integration. It must not be skipped
       # because out/Default exists: a restored checkpoint brings out/Default but no source tree, and
@@ -184,13 +196,11 @@ jobs:
       # that would be deleted, and one unpacked before gn gen would be overwritten. Here it lands on
       # a configured tree, which is exactly the state ninja expects to resume from.
       - name: Unpack checkpoint
-        if: inputs.fresh != 'true'
+        if: inputs.fresh != 'true' && steps.ckpt.outputs.key != ''
+        env:
+          EXPECT_KEY: ${{ steps.ckpt.outputs.key }}
         run: |
-          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
-            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
-          else
-            echo "no checkpoint; this stage starts from the beginning"
-          fi
+          bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK"
 
       - name: Build
         id: build
@@ -251,6 +261,7 @@ jobs:
         if: always() && steps.build.outputs.finished != 'true'
         env:
           WORK: ${{ steps.vol.outputs.workroot }}/vx
+          CHECKPOINT_KEY: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s1
         run: |
           if [ -d "$WORK/chromium/src/out/Default" ]; then
             bash "$WORK/vortexia-src/ci/checkpoint.sh" "$WORK" "$WORK/checkpoint" "${{ inputs.checkpoint_mb }}"
@@ -376,15 +387,6 @@ jobs:
           sudo swapon "$WORK/swapfile"
           free -h; df -h "$WORK"
 
-      - name: Restore checkpoint
-        if: inputs.fresh != 'true'
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s2
-          restore-keys: |
-            vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
-
       - name: Decrypt source
         env:
           VORTEXIA_SRC_KEY: ${{ secrets.VORTEXIA_SRC_KEY }}
@@ -393,6 +395,27 @@ jobs:
           bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$WORK"
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
+
+      # Which build tree this stage may continue from is decided here, before anything is restored, and
+      # printed: the key asked for, the key used, and whether it was a deliberate carry-over. A stage
+      # whose predecessor key is missing stops here rather than continuing from a different tree that
+      # merely shares a prefix. There are no restore-keys on the cache step: actions/cache would then
+      # take the newest key that matched a prefix, silently, which is the failure this step prevents.
+      - name: Resolve checkpoint key
+        id: ckpt
+        if: inputs.fresh != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BASE="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}"
+          bash "$WORK/vortexia-src/ci/resolve-checkpoint.sh" "$BASE" "2" "${{ github.run_id }}" "${{ inputs.cache_gen != '' }}"
+
+      - name: Restore checkpoint
+        if: inputs.fresh != 'true' && steps.ckpt.outputs.key != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
+          key: ${{ steps.ckpt.outputs.key }}
 
       # This step fetches the Chromium source and runs the layer integration. It must not be skipped
       # because out/Default exists: a restored checkpoint brings out/Default but no source tree, and
@@ -419,13 +442,11 @@ jobs:
       # that would be deleted, and one unpacked before gn gen would be overwritten. Here it lands on
       # a configured tree, which is exactly the state ninja expects to resume from.
       - name: Unpack checkpoint
-        if: inputs.fresh != 'true'
+        if: inputs.fresh != 'true' && steps.ckpt.outputs.key != ''
+        env:
+          EXPECT_KEY: ${{ steps.ckpt.outputs.key }}
         run: |
-          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
-            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
-          else
-            echo "no checkpoint; this stage starts from the beginning"
-          fi
+          bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK"
 
       - name: Build
         id: build
@@ -486,6 +507,7 @@ jobs:
         if: always() && steps.build.outputs.finished != 'true'
         env:
           WORK: ${{ steps.vol.outputs.workroot }}/vx
+          CHECKPOINT_KEY: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s2
         run: |
           if [ -d "$WORK/chromium/src/out/Default" ]; then
             bash "$WORK/vortexia-src/ci/checkpoint.sh" "$WORK" "$WORK/checkpoint" "${{ inputs.checkpoint_mb }}"
@@ -611,15 +633,6 @@ jobs:
           sudo swapon "$WORK/swapfile"
           free -h; df -h "$WORK"
 
-      - name: Restore checkpoint
-        if: inputs.fresh != 'true'
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s3
-          restore-keys: |
-            vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
-
       - name: Decrypt source
         env:
           VORTEXIA_SRC_KEY: ${{ secrets.VORTEXIA_SRC_KEY }}
@@ -628,6 +641,27 @@ jobs:
           bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$WORK"
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
+
+      # Which build tree this stage may continue from is decided here, before anything is restored, and
+      # printed: the key asked for, the key used, and whether it was a deliberate carry-over. A stage
+      # whose predecessor key is missing stops here rather than continuing from a different tree that
+      # merely shares a prefix. There are no restore-keys on the cache step: actions/cache would then
+      # take the newest key that matched a prefix, silently, which is the failure this step prevents.
+      - name: Resolve checkpoint key
+        id: ckpt
+        if: inputs.fresh != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BASE="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}"
+          bash "$WORK/vortexia-src/ci/resolve-checkpoint.sh" "$BASE" "3" "${{ github.run_id }}" "${{ inputs.cache_gen != '' }}"
+
+      - name: Restore checkpoint
+        if: inputs.fresh != 'true' && steps.ckpt.outputs.key != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
+          key: ${{ steps.ckpt.outputs.key }}
 
       # This step fetches the Chromium source and runs the layer integration. It must not be skipped
       # because out/Default exists: a restored checkpoint brings out/Default but no source tree, and
@@ -654,13 +688,11 @@ jobs:
       # that would be deleted, and one unpacked before gn gen would be overwritten. Here it lands on
       # a configured tree, which is exactly the state ninja expects to resume from.
       - name: Unpack checkpoint
-        if: inputs.fresh != 'true'
+        if: inputs.fresh != 'true' && steps.ckpt.outputs.key != ''
+        env:
+          EXPECT_KEY: ${{ steps.ckpt.outputs.key }}
         run: |
-          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
-            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
-          else
-            echo "no checkpoint; this stage starts from the beginning"
-          fi
+          bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK"
 
       - name: Build
         id: build
@@ -721,6 +753,7 @@ jobs:
         if: always() && steps.build.outputs.finished != 'true'
         env:
           WORK: ${{ steps.vol.outputs.workroot }}/vx
+          CHECKPOINT_KEY: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s3
         run: |
           if [ -d "$WORK/chromium/src/out/Default" ]; then
             bash "$WORK/vortexia-src/ci/checkpoint.sh" "$WORK" "$WORK/checkpoint" "${{ inputs.checkpoint_mb }}"
@@ -846,15 +879,6 @@ jobs:
           sudo swapon "$WORK/swapfile"
           free -h; df -h "$WORK"
 
-      - name: Restore checkpoint
-        if: inputs.fresh != 'true'
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s4
-          restore-keys: |
-            vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
-
       - name: Decrypt source
         env:
           VORTEXIA_SRC_KEY: ${{ secrets.VORTEXIA_SRC_KEY }}
@@ -863,6 +887,27 @@ jobs:
           bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$WORK"
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
+
+      # Which build tree this stage may continue from is decided here, before anything is restored, and
+      # printed: the key asked for, the key used, and whether it was a deliberate carry-over. A stage
+      # whose predecessor key is missing stops here rather than continuing from a different tree that
+      # merely shares a prefix. There are no restore-keys on the cache step: actions/cache would then
+      # take the newest key that matched a prefix, silently, which is the failure this step prevents.
+      - name: Resolve checkpoint key
+        id: ckpt
+        if: inputs.fresh != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BASE="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}"
+          bash "$WORK/vortexia-src/ci/resolve-checkpoint.sh" "$BASE" "4" "${{ github.run_id }}" "${{ inputs.cache_gen != '' }}"
+
+      - name: Restore checkpoint
+        if: inputs.fresh != 'true' && steps.ckpt.outputs.key != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
+          key: ${{ steps.ckpt.outputs.key }}
 
       # This step fetches the Chromium source and runs the layer integration. It must not be skipped
       # because out/Default exists: a restored checkpoint brings out/Default but no source tree, and
@@ -889,13 +934,11 @@ jobs:
       # that would be deleted, and one unpacked before gn gen would be overwritten. Here it lands on
       # a configured tree, which is exactly the state ninja expects to resume from.
       - name: Unpack checkpoint
-        if: inputs.fresh != 'true'
+        if: inputs.fresh != 'true' && steps.ckpt.outputs.key != ''
+        env:
+          EXPECT_KEY: ${{ steps.ckpt.outputs.key }}
         run: |
-          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
-            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
-          else
-            echo "no checkpoint; this stage starts from the beginning"
-          fi
+          bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK"
 
       - name: Build
         id: build
@@ -956,6 +999,7 @@ jobs:
         if: always() && steps.build.outputs.finished != 'true'
         env:
           WORK: ${{ steps.vol.outputs.workroot }}/vx
+          CHECKPOINT_KEY: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s4
         run: |
           if [ -d "$WORK/chromium/src/out/Default" ]; then
             bash "$WORK/vortexia-src/ci/checkpoint.sh" "$WORK" "$WORK/checkpoint" "${{ inputs.checkpoint_mb }}"
@@ -1081,15 +1125,6 @@ jobs:
           sudo swapon "$WORK/swapfile"
           free -h; df -h "$WORK"
 
-      - name: Restore checkpoint
-        if: inputs.fresh != 'true'
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s5
-          restore-keys: |
-            vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
-
       - name: Decrypt source
         env:
           VORTEXIA_SRC_KEY: ${{ secrets.VORTEXIA_SRC_KEY }}
@@ -1098,6 +1133,27 @@ jobs:
           bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$WORK"
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
+
+      # Which build tree this stage may continue from is decided here, before anything is restored, and
+      # printed: the key asked for, the key used, and whether it was a deliberate carry-over. A stage
+      # whose predecessor key is missing stops here rather than continuing from a different tree that
+      # merely shares a prefix. There are no restore-keys on the cache step: actions/cache would then
+      # take the newest key that matched a prefix, silently, which is the failure this step prevents.
+      - name: Resolve checkpoint key
+        id: ckpt
+        if: inputs.fresh != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BASE="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}"
+          bash "$WORK/vortexia-src/ci/resolve-checkpoint.sh" "$BASE" "5" "${{ github.run_id }}" "${{ inputs.cache_gen != '' }}"
+
+      - name: Restore checkpoint
+        if: inputs.fresh != 'true' && steps.ckpt.outputs.key != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
+          key: ${{ steps.ckpt.outputs.key }}
 
       # This step fetches the Chromium source and runs the layer integration. It must not be skipped
       # because out/Default exists: a restored checkpoint brings out/Default but no source tree, and
@@ -1124,13 +1180,11 @@ jobs:
       # that would be deleted, and one unpacked before gn gen would be overwritten. Here it lands on
       # a configured tree, which is exactly the state ninja expects to resume from.
       - name: Unpack checkpoint
-        if: inputs.fresh != 'true'
+        if: inputs.fresh != 'true' && steps.ckpt.outputs.key != ''
+        env:
+          EXPECT_KEY: ${{ steps.ckpt.outputs.key }}
         run: |
-          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
-            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
-          else
-            echo "no checkpoint; this stage starts from the beginning"
-          fi
+          bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK"
 
       - name: Build
         id: build
@@ -1191,6 +1245,7 @@ jobs:
         if: always() && steps.build.outputs.finished != 'true'
         env:
           WORK: ${{ steps.vol.outputs.workroot }}/vx
+          CHECKPOINT_KEY: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s5
         run: |
           if [ -d "$WORK/chromium/src/out/Default" ]; then
             bash "$WORK/vortexia-src/ci/checkpoint.sh" "$WORK" "$WORK/checkpoint" "${{ inputs.checkpoint_mb }}"
@@ -1316,15 +1371,6 @@ jobs:
           sudo swapon "$WORK/swapfile"
           free -h; df -h "$WORK"
 
-      - name: Restore checkpoint
-        if: inputs.fresh != 'true'
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
-          key: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s6
-          restore-keys: |
-            vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-
-
       - name: Decrypt source
         env:
           VORTEXIA_SRC_KEY: ${{ secrets.VORTEXIA_SRC_KEY }}
@@ -1333,6 +1379,27 @@ jobs:
           bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$WORK"
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
+
+      # Which build tree this stage may continue from is decided here, before anything is restored, and
+      # printed: the key asked for, the key used, and whether it was a deliberate carry-over. A stage
+      # whose predecessor key is missing stops here rather than continuing from a different tree that
+      # merely shares a prefix. There are no restore-keys on the cache step: actions/cache would then
+      # take the newest key that matched a prefix, silently, which is the failure this step prevents.
+      - name: Resolve checkpoint key
+        id: ckpt
+        if: inputs.fresh != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BASE="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}"
+          bash "$WORK/vortexia-src/ci/resolve-checkpoint.sh" "$BASE" "6" "${{ github.run_id }}" "${{ inputs.cache_gen != '' }}"
+
+      - name: Restore checkpoint
+        if: inputs.fresh != 'true' && steps.ckpt.outputs.key != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
+          key: ${{ steps.ckpt.outputs.key }}
 
       # This step fetches the Chromium source and runs the layer integration. It must not be skipped
       # because out/Default exists: a restored checkpoint brings out/Default but no source tree, and
@@ -1359,13 +1426,11 @@ jobs:
       # that would be deleted, and one unpacked before gn gen would be overwritten. Here it lands on
       # a configured tree, which is exactly the state ninja expects to resume from.
       - name: Unpack checkpoint
-        if: inputs.fresh != 'true'
+        if: inputs.fresh != 'true' && steps.ckpt.outputs.key != ''
+        env:
+          EXPECT_KEY: ${{ steps.ckpt.outputs.key }}
         run: |
-          if [ -f "$WORK/checkpoint/checkpoint.tar.zst" ]; then
-            bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" || echo "restore failed; starting from what exists"
-          else
-            echo "no checkpoint; this stage starts from the beginning"
-          fi
+          bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK"
 
       - name: Build
         id: build
@@ -1426,6 +1491,7 @@ jobs:
         if: always() && steps.build.outputs.finished != 'true'
         env:
           WORK: ${{ steps.vol.outputs.workroot }}/vx
+          CHECKPOINT_KEY: vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s6
         run: |
           if [ -d "$WORK/chromium/src/out/Default" ]; then
             bash "$WORK/vortexia-src/ci/checkpoint.sh" "$WORK" "$WORK/checkpoint" "${{ inputs.checkpoint_mb }}"
