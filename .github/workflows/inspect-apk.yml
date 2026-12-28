@@ -103,3 +103,23 @@ jobs:
             "$BT/aapt2" dump resources "$APK" 2>/dev/null | grep -ciE "desktop"
             echo "\`\`\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Google sign-in evidence
+        run: |
+          set +e
+          APK=$(find dl -name "*.apk" | head -1)
+          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          {
+            echo "### Google sign-in evidence"
+            echo "\`\`\`"
+            echo "--- manifest meta-data / gms ---"
+            "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" 2>/dev/null | grep -iE "google_api_key|google_default|gms|uses-library|signin|gaia" | head -15
+            echo "--- resource names ---"
+            "$BT/aapt2" dump resources "$APK" 2>/dev/null | grep -iE "google_api_key|default_client|gaia" | head -10
+            echo "--- dex strings: gaia/signin counts ---"
+            for d in $(unzip -l "$APK" | awk '{print $4}' | grep -E "^classes.*\\.dex$"); do unzip -p "$APK" "$d" | strings | grep -ciE "gaia_id|signin_manager|GoogleSignin"; done
+            echo "--- keys present in manifest? ---"
+            "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" 2>/dev/null | grep -ci "com.google.android.gms"
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"
