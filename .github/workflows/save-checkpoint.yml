@@ -28,18 +28,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: List the caches that exist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          {
+            echo "### Caches"
+            echo '```'
+            gh api "repos/${{ github.repository }}/actions/caches?per_page=100" \
+              --jq '.actions_caches[] | "\(.key) \(.size_in_bytes) \(.created_at) \(.last_accessed_at)"'
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Restore the checkpoint from cache
         uses: actions/cache/restore@v4
         with:
           path: ck
           key: ${{ inputs.cache_key }}
-          fail-on-cache-miss: true
+          fail-on-cache-miss: false
 
       - name: Verify it
         id: v
         run: |
           set -euo pipefail
-          ls -l ck
+          ls -l ck 2>/dev/null || true
+          if [ ! -f ck/checkpoint.tar.zst ]; then
+            echo "the requested key is not in the cache; see the ### Caches block above for the keys that are"
+            exit 1
+          fi
           F=ck/checkpoint.tar.zst
           [ -f "$F" ] || { echo "checkpoint.tar.zst missing in the restored cache"; exit 1; }
           command -v zstd >/dev/null || sudo apt-get install -y zstd
