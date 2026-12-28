@@ -18,7 +18,7 @@ on:
 
 permissions:
   actions: read
-  contents: read
+  contents: write
 
 jobs:
   publish:
@@ -79,7 +79,7 @@ jobs:
             sha256sum signed.apk
             stat -c "bytes=%s" signed.apk
             echo "```"
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY" >> publish-report.txt
 
       - name: Make the slim APK (arm64-v8a only)
         id: slim
@@ -118,7 +118,25 @@ jobs:
             sha256sum slim-signed.apk
             stat -c "bytes=%s" slim-signed.apk
             echo "```"
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY" >> publish-report.txt
+
+      - name: 16 KB alignment evidence
+        run: |
+          set +e
+          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          BT=$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sed 's:/*$::' | sort -V | tail -1)
+          {
+            echo "### 16 KB alignment evidence (build-tools $BT)"
+            for f in aligned.apk signed.apk slim-aligned.apk slim-signed.apk; do
+              [ -f "$f" ] || continue
+              echo "--- $f ---"
+              echo "fail_lines=$("$BT/zipalign" -c -P 16 -v 4 "$f" 2>&1 | grep -c FAILED)"
+              echo "so_entries (offset name status):"
+              "$BT/zipalign" -c -P 16 -v 4 "$f" 2>&1 | grep -E '\.so ' | head -20
+              echo "check_tail: $("$BT/zipalign" -c -P 16 -v 4 "$f" 2>&1 | tail -1)"
+              echo "check_rc=$("$BT/zipalign" -c -P 16 -v 4 "$f" >/dev/null 2>&1; echo $?)"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY" >> publish-report.txt
 
       - name: Publish the slim link first
         run: |
@@ -160,7 +178,7 @@ jobs:
             echo "link=$URL"
             echo "link_check=$CHECK"
             echo "\`\`\`"
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY" >> publish-report.txt
 
       - name: Publish a temporary link
         run: |
@@ -208,4 +226,17 @@ jobs:
             echo "link=$URL"
             echo "link_check=$CHECK"
             echo "\`\`\`"
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY" >> publish-report.txt
+
+      - name: Publish the report to the repository
+        if: always()
+        run: |
+          set +e
+          mkdir -p reports
+          [ -s publish-report.txt ] || echo "publish step wrote no report" > publish-report.txt
+          cp publish-report.txt "reports/publish-${{ inputs.run_id }}.txt"
+          git config user.name "vortexia-ci"
+          git config user.email "vortexia-ci@users.noreply.github.com"
+          git add reports
+          git commit -m "ci: publish report for run ${{ inputs.run_id }}" || echo "nothing to commit"
+          git push || echo "push failed"
