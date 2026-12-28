@@ -1,0 +1,117 @@
+name: save-checkpoint
+
+# Copies a build checkpoint out of the Actions cache into a permanent release asset, with a restore
+# note generated from the file itself (real sha256, real size, real key).
+#
+#   cache_key:    the checkpoint key, e.g. vx-out-159.0.8154.113-b7d1a9c2e3f4-arm64-true-52237650014-s1
+#   release_tag:  release to attach it to (default: checkpoints)
+
+on:
+  workflow_dispatch:
+    inputs:
+      cache_key:
+        description: "Checkpoint cache key to preserve"
+        required: true
+      release_tag:
+        description: "Release tag to attach the checkpoint to"
+        required: false
+        default: checkpoints
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  save:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore the checkpoint from cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ck
+          key: ${{ inputs.cache_key }}
+          fail-on-cache-miss: true
+
+      - name: Verify it
+        id: v
+        run: |
+          set -euo pipefail
+          ls -l ck
+          F=ck/checkpoint.tar.zst
+          [ -f "$F" ] || { echo "checkpoint.tar.zst missing in the restored cache"; exit 1; }
+          command -v zstd >/dev/null || sudo apt-get install -y zstd
+          zstd -t "$F"
+          BYTES=$(stat -c %s "$F")
+          SHA=$(sha256sum "$F" | cut -d" " -f1)
+          echo "bytes=$BYTES" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Checkpoint preserved"
+            echo '```'
+            echo "key=${{ inputs.cache_key }}"
+            echo "bytes=$BYTES"
+            echo "sha256=$SHA"
+            echo "zstd_test=ok"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Write the restore note
+        env:
+          BYTES: ${{ steps.v.outputs.bytes }}
+          SHA: ${{ steps.v.outputs.sha }}
+          KEY: ${{ inputs.cache_key }}
+        run: |
+          set -euo pipefail
+          {
+            echo "# VORTEXIA checkpoint restore"
+            echo
+            echo "checkpoint.tar.zst in this release is one relay stage's build tree: Chromium out/Default"
+            echo "after the stage that saved it, packed by ci/checkpoint.sh."
+            echo
+            echo "key:    $KEY"
+            echo "bytes:  $BYTES"
+            echo "sha256: $SHA"
+            echo
+            echo "## What is inside"
+            echo "out/Default (objects, build.ninja, args.gn, .ninja_log) and the source files the stage touched."
+            echo "The Chromium source checkout is NOT inside it: ci/prepare.sh fetches the pin and re-runs"
+            echo "the layer integration."
+            echo
+            echo "## Restore, in order"
+            echo "1. Fetch this release asset and check it:"
+            echo "     curl -L -o checkpoint.tar.zst <asset url>"
+            echo "     echo \"$SHA  checkpoint.tar.zst\" | sha256sum -c -"
+            echo "     zstd -t checkpoint.tar.zst"
+            echo "2. Lay it out where the relay expects it:"
+            echo "     WORK=/path/to/work/vx; mkdir -p \"\$WORK/checkpoint\""
+            echo "     mv checkpoint.tar.zst \"\$WORK/checkpoint/checkpoint.tar.zst\""
+            echo "3. Source, layer, GN (fetches the pin, applies patches/series, writes args.gn):"
+            echo "     VERSION=159.0.8154.113 ARCH=arm64 PACKAGE_NAME=com.vortexia.app DESKTOP_ANDROID=true \\"
+            echo "       WORK=\"\$WORK\" bash ci/prepare.sh"
+            echo "4. Unpack the checkpoint over that tree (restores out/Default and the .ninja_log):"
+            echo "     EXPECT_KEY=$KEY bash ci/restore.sh \"\$WORK/checkpoint\" \"\$WORK\""
+            echo "5. Re-apply the bundle args and regenerate the graph (the checkpoint carries the old build.ninja):"
+            echo "     cp \"\$WORK/args.used.gn\" \"\$WORK/chromium/src/out/Default/args.gn\""
+            echo "     cd \"\$WORK/chromium/src\" && gn gen out/Default"
+            echo "6. Build with the same relay script:"
+            echo "     WORK=\"\$WORK\" NINJA_DEADLINE_MIN=300 bash ci/build.sh"
+            echo
+            echo "ci/resolve-checkpoint.sh is only needed when continuing from the Actions cache instead of"
+            echo "this file; with the file above, step 4 takes the checkpoint directly."
+          } > RESTORE.md
+          sha256sum RESTORE.md
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
+            --title "VORTEXIA build checkpoints" \
+            --notes "Durable copies of the relay build trees. Each checkpoint.tar.zst is one stage; RESTORE.md is generated from the file itself."
+          gh release upload "$TAG" ck/checkpoint.tar.zst RESTORE.md --clobber
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size) \(.url)"'
