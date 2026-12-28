@@ -2,8 +2,6 @@ name: publish-apk
 
 # Takes an APK that a build stage already produced (an artifact of an earlier run), signs it with the
 # VORTEXIA key from the encrypted bundle, verifies the certificate, and publishes a temporary link.
-# It exists so a file that is already built never has to be rebuilt to be delivered, and so the
-# signing step does not depend on the stage that produced the file having found apksigner.
 #
 #   run_id:          the run whose artifact holds the APK
 #   artifact_name:   the artifact name, e.g. vortexia-apk-52232842898-s1
@@ -15,7 +13,7 @@ on:
         description: "Run id that holds the APK artifact"
         required: true
       artifact_name:
-        description: "Artifact name (e.g. vortexia-apk-52232842898-s1)"
+        description: "Artifact name"
         required: true
 
 permissions:
@@ -25,7 +23,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -37,7 +35,7 @@ jobs:
         run: |
           mkdir -p dl
           gh run download "$RUN_ID" -n "$ART" -D dl
-          find dl -name '*.apk' -printf '%s %p\n'
+          find dl -name "*.apk" -printf "%s %p\n"
 
       - name: Unseal the VORTEXIA key
         env:
@@ -50,7 +48,7 @@ jobs:
         id: sign
         run: |
           set -euo pipefail
-          APK=$(find dl -name '*.apk' | head -1)
+          APK=$(find dl -name "*.apk" | head -1)
           [ -n "$APK" ] || { echo "no apk in the artifact"; exit 1; }
           KS="$PWD/w/vortexia-src/keys/vx-browser.jks"
           PASS=$(cat "$PWD/w/vortexia-src/keys/keystore.pass")
@@ -59,41 +57,66 @@ jobs:
           [ -x "$BT/apksigner" ] || { echo "apksigner not found under $SDK"; exit 1; }
           echo "build-tools: $BT"
           "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -3 || true
-          "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --ks-key-alias vxbrowser \
-            --out signed.apk "$APK"
+          "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --ks-key-alias vxbrowser --out signed.apk "$APK"
           echo "--- verify ---"
           "$BT/apksigner" verify --print-certs signed.apk
           echo "--- hashes ---"
           sha256sum signed.apk
-          stat -c 'bytes=%s' signed.apk
+          stat -c "bytes=%s" signed.apk
           {
             echo "### Signed APK"
-            echo '```'
+            echo "```"
             "$BT/aapt2" dump badging signed.apk 2>/dev/null | head -3 || true
             "$BT/apksigner" verify --print-certs signed.apk
             sha256sum signed.apk
-            stat -c 'bytes=%s' signed.apk
-            echo '```'
+            stat -c "bytes=%s" signed.apk
+            echo "```"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish a temporary link
         run: |
           set +e
-          SHA=$(sha256sum signed.apk | cut -d' ' -f1)
+          SHA=$(sha256sum signed.apk | cut -d" " -f1)
           SIZE=$(stat -c %s signed.apk)
-          RESP=$(curl -sS -m 900 -F "file=@signed.apk" https://tmpfiles.org/api/v1/upload 2>&1)
-          echo "$RESP"
-          U=$(echo "$RESP" | grep -o '"url":"[^"]*"' | head -1 | cut -d'"' -f4)
           URL=""
-          if [ -n "$U" ]; then URL=$(echo "$U" | sed 's#http://tmpfiles.org/#https://tmpfiles.org/dl/#'); fi
+          HOST=""
+          echo "size=$SIZE sha256=$SHA"
+
+          curl -sS -m 90 https://api.gofile.io/servers -o srvs.json
+          SRV=$(jq -r ".data.servers[0].name // empty" srvs.json 2>/dev/null)
+          echo "gofile server=$SRV"
+          if [ -n "$SRV" ]; then
+            curl -sS -m 3600 -F "file=@signed.apk" "https://$SRV.gofile.io/contents/uploadfile" -o gf.json
+            echo "gofile resp head: $(head -c 400 gf.json)"
+            URL=$(jq -r ".data.downloadPage // empty" gf.json 2>/dev/null)
+            if [ -n "$URL" ]; then HOST=gofile; fi
+          fi
+
+          if [ -z "$URL" ]; then
+            curl -sS -m 3600 -F "file=@signed.apk" https://tmpfiles.org/api/v1/upload -o tf.json
+            echo "tmpfiles resp head: $(head -c 300 tf.json)"
+            U=$(jq -r ".data.url // empty" tf.json 2>/dev/null)
+            if [ -n "$U" ]; then URL=$(echo "$U" | sed "s#http://tmpfiles.org/#https://tmpfiles.org/dl/#"); HOST=tmpfiles; fi
+          fi
+
+          echo "host=$HOST"
           echo "apk_link=$URL"
           echo "apk_bytes=$SIZE"
           echo "apk_sha256=$SHA"
+
+          CHECK="not-checked"
+          if [ -n "$URL" ]; then
+            CHECK=$(curl -sSL -m 300 -o /dev/null -w "http=%{http_code} first_bytes=%{size_download}" -r 0-1048575 "$URL" 2>&1)
+            echo "link_check=$CHECK"
+          fi
+
           {
             echo "### APK link"
-            echo '```'
+            echo "\`\`\`"
+            echo "host=$HOST"
             echo "bytes=$SIZE"
             echo "sha256=$SHA"
             echo "link=$URL"
-            echo '```'
+            echo "link_check=$CHECK"
+            echo "\`\`\`"
           } >> "$GITHUB_STEP_SUMMARY"
