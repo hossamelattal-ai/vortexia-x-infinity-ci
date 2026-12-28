@@ -121,21 +121,21 @@ jobs:
           HOST=""
           echo "slim size=$SIZE sha256=$SHA"
 
-          curl -sS -m 900 -F "file=@slim-signed.apk" https://tmpfiles.org/api/v1/upload -o tf.json
-          echo "tmpfiles resp head: $(head -c 300 tf.json)"
-          U=$(jq -r ".data.url // empty" tf.json 2>/dev/null)
-          if [ -n "$U" ]; then URL=$(echo "$U" | sed "s#http://tmpfiles.org/#https://tmpfiles.org/dl/#"); HOST=tmpfiles; fi
+          curl -sS -m 90 https://api.gofile.io/servers -o srvs.json
+          SRV=$(jq -r ".data.servers[0].name // empty" srvs.json 2>/dev/null)
+          echo "gofile server=$SRV"
+          if [ -n "$SRV" ]; then
+            curl -sS -m 1800 -F "file=@slim-signed.apk" "https://$SRV.gofile.io/contents/uploadfile" -o gfs.json
+            echo "gofile resp head: $(head -c 400 gfs.json)"
+            URL=$(jq -r ".data.downloadPage // empty" gfs.json 2>/dev/null)
+            if [ -n "$URL" ]; then HOST=gofile; fi
+          fi
 
           if [ -z "$URL" ]; then
-            curl -sS -m 90 https://api.gofile.io/servers -o srvs.json
-            SRV=$(jq -r ".data.servers[0].name // empty" srvs.json 2>/dev/null)
-            echo "gofile server=$SRV"
-            if [ -n "$SRV" ]; then
-              curl -sS -m 1800 -F "file=@slim-signed.apk" "https://$SRV.gofile.io/contents/uploadfile" -o gfs.json
-              echo "gofile resp head: $(head -c 400 gfs.json)"
-              URL=$(jq -r ".data.downloadPage // empty" gfs.json 2>/dev/null)
-              if [ -n "$URL" ]; then HOST=gofile; fi
-            fi
+            curl -sS -m 900 -F "file=@slim-signed.apk" https://tmpfiles.org/api/v1/upload -o tf.json
+            echo "tmpfiles resp head: $(head -c 300 tf.json)"
+            U=$(jq -r ".data.url // empty" tf.json 2>/dev/null)
+            if [ -n "$U" ]; then URL=$(echo "$U" | sed "s#http://tmpfiles.org/#https://tmpfiles.org/dl/#"); HOST=tmpfiles; fi
           fi
 
           CHECK="not-checked"
@@ -145,13 +145,13 @@ jobs:
           echo "slim host=$HOST link=$URL check=$CHECK"
           {
             echo "### Slim APK link"
-            echo "```"
+            echo "\`\`\`"
             echo "host=$HOST"
             echo "bytes=$SIZE"
             echo "sha256=$SHA"
             echo "link=$URL"
             echo "link_check=$CHECK"
-            echo "```"
+            echo "\`\`\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish a temporary link
