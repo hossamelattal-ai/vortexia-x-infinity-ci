@@ -73,6 +73,87 @@ jobs:
             echo "```"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Make the slim APK (arm64-v8a only)
+        id: slim
+        run: |
+          set -euo pipefail
+          APK=$(find dl -name "*.apk" | head -1)
+          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          cp "$APK" slim.apk
+          unzip -l slim.apk | awk "{print $4}" | grep -E "^lib/" | cut -d/ -f2 | sort -u
+          zip -d slim.apk "lib/x86/*" "lib/x86_64/*" "lib/armeabi-v7a/*" >/dev/null || true
+          echo "--- libs left ---"
+          unzip -l slim.apk | awk "{print $4}" | grep -E "^lib/" | cut -d/ -f2 | sort -u
+          if "$BT/zipalign" -h 2>&1 | grep -q -- "-P"; then
+            "$BT/zipalign" -f -p 4 -P 16 slim.apk slim-aligned.apk
+            ALIGN="$("$BT/zipalign" -c -p 4 -P 16 slim-aligned.apk && echo ok || echo bad)"
+          else
+            "$BT/zipalign" -f -p 4 slim.apk slim-aligned.apk
+            ALIGN="$("$BT/zipalign" -c -p 4 slim-aligned.apk && echo ok || echo bad)"
+          fi
+          echo "zipalign_check=$ALIGN"
+          KS="$PWD/w/vortexia-src/keys/vx-browser.jks"
+          PASS=$(cat "$PWD/w/vortexia-src/keys/keystore.pass")
+          "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --ks-key-alias vxbrowser --out slim-signed.apk slim-aligned.apk
+          echo "--- slim verify ---"
+          "$BT/apksigner" verify --print-certs slim-signed.apk
+          "$BT/aapt2" dump badging slim-signed.apk 2>/dev/null | head -3 || true
+          sha256sum slim-signed.apk
+          stat -c "bytes=%s" slim-signed.apk
+          {
+            echo "### Slim APK"
+            echo "```"
+            echo "zipalign_check=$ALIGN"
+            "$BT/aapt2" dump badging slim-signed.apk 2>/dev/null | head -3 || true
+            "$BT/apksigner" verify --print-certs slim-signed.apk
+            sha256sum slim-signed.apk
+            stat -c "bytes=%s" slim-signed.apk
+            echo "```"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the slim link first
+        run: |
+          set +e
+          SHA=$(sha256sum slim-signed.apk | cut -d" " -f1)
+          SIZE=$(stat -c %s slim-signed.apk)
+          URL=""
+          HOST=""
+          echo "slim size=$SIZE sha256=$SHA"
+
+          curl -sS -m 900 -F "file=@slim-signed.apk" https://tmpfiles.org/api/v1/upload -o tf.json
+          echo "tmpfiles resp head: $(head -c 300 tf.json)"
+          U=$(jq -r ".data.url // empty" tf.json 2>/dev/null)
+          if [ -n "$U" ]; then URL=$(echo "$U" | sed "s#http://tmpfiles.org/#https://tmpfiles.org/dl/#"); HOST=tmpfiles; fi
+
+          if [ -z "$URL" ]; then
+            curl -sS -m 90 https://api.gofile.io/servers -o srvs.json
+            SRV=$(jq -r ".data.servers[0].name // empty" srvs.json 2>/dev/null)
+            echo "gofile server=$SRV"
+            if [ -n "$SRV" ]; then
+              curl -sS -m 1800 -F "file=@slim-signed.apk" "https://$SRV.gofile.io/contents/uploadfile" -o gfs.json
+              echo "gofile resp head: $(head -c 400 gfs.json)"
+              URL=$(jq -r ".data.downloadPage // empty" gfs.json 2>/dev/null)
+              if [ -n "$URL" ]; then HOST=gofile; fi
+            fi
+          fi
+
+          CHECK="not-checked"
+          if [ -n "$URL" ]; then
+            CHECK=$(curl -sSL -m 300 -o /dev/null -w "http=%{http_code} first_bytes=%{size_download}" -r 0-1048575 "$URL" 2>&1)
+          fi
+          echo "slim host=$HOST link=$URL check=$CHECK"
+          {
+            echo "### Slim APK link"
+            echo "```"
+            echo "host=$HOST"
+            echo "bytes=$SIZE"
+            echo "sha256=$SHA"
+            echo "link=$URL"
+            echo "link_check=$CHECK"
+            echo "```"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish a temporary link
         run: |
           set +e
