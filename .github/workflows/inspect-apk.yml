@@ -1,0 +1,75 @@
+name: inspect-apk
+
+# Reads an already-built APK artifact and prints what is actually inside it: label, package,
+# ABIs, native libs, assets, and whether the VORTEXIA layer left any marker. Read-only.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run id that holds the APK artifact"
+        required: true
+      artifact_name:
+        description: "Artifact name"
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ inputs.run_id }}
+          ART: ${{ inputs.artifact_name }}
+        run: |
+          mkdir -p dl
+          gh run download "$RUN_ID" -n "$ART" -D dl
+          find dl -type f -printf "%s %p\n" | head -20
+
+      - name: Inspect the APK
+        run: |
+          set +e
+          APK=$(find dl -name "*.apk" | head -1)
+          echo "apk=$APK"
+          [ -n "$APK" ] || { echo "no apk"; exit 1; }
+          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          echo "build-tools=$BT"
+          {
+            echo "### APK facts"
+            echo "\`\`\`"
+            echo "file=$APK"
+            stat -c "bytes=%s" "$APK"
+            sha256sum "$APK"
+            echo "--- badging ---"
+            "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -14
+            echo "--- ABIs ---"
+            unzip -l "$APK" | awk '{print $4}' | grep -E "^lib/" | cut -d/ -f2 | sort | uniq -c
+            echo "--- native libs ---"
+            unzip -l "$APK" | awk '{print $4}' | grep -E "^lib/" | sort | head -40
+            echo "--- assets top dirs ---"
+            unzip -l "$APK" | awk '{print $4}' | grep -E "^assets/" | sed -E "s#(assets/[^/]+)/.*#\1#" | sort | uniq -c | head -20
+            echo "--- pak/bin ---"
+            unzip -l "$APK" | awk '{print $4}' | grep -E "\\.(pak|bin)$" | head -40
+            echo "--- entry count ---"
+            unzip -l "$APK" | tail -1
+            echo "--- vortexia markers: resources ---"
+            "$BT/aapt2" dump resources "$APK" 2>/dev/null | grep -ci vortexia
+            echo "--- vortexia markers: zip entry names ---"
+            unzip -l "$APK" | grep -ci vortexia
+            echo "--- vortexia markers: dex strings ---"
+            for d in $(unzip -l "$APK" | awk '{print $4}' | grep -E "^classes.*\\.dex$"); do unzip -p "$APK" "$d" | strings | grep -ci vortexia; done
+            echo "--- manifest strings ---"
+            unzip -p "$APK" AndroidManifest.xml | strings | grep -iE "vortexia|chromium" | head -20
+            echo "--- META-INF ---"
+            unzip -l "$APK" | awk '{print $4}' | grep -E "^META-INF/" | head -10
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"
