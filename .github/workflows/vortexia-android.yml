@@ -182,6 +182,9 @@ jobs:
           ARCH: ${{ inputs.arch }}
           PACKAGE_NAME: com.vortexia.app
           DESKTOP_ANDROID: ${{ inputs.desktop_android }}
+          # The approved launcher icon and wordmark (see docs/ICON.md). tools/integrate.sh copies
+          # icon_overlay/ over the checkout only when this is 1.
+          VX_ICON: "1"
           FRESH: ${{ inputs.fresh }}
           WORK: ${{ steps.vol.outputs.workroot }}/vx
         run: |
