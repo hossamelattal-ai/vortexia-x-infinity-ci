@@ -1,0 +1,81 @@
+### checkpoint key
+used=vx-out-159.0.8154.113-b7d1a9c2e3f4-arm64-true-52321949781-s2
+requested=vx-out-159.0.8154.113-b7d1a9c2e3f4-arm64-true-52408654995-s0
+carry_over=true
+### work path
+WORK=/vx
+### A: after restore.sh, with the checkpoint's own build.ninja
+ls: cannot access '/vx/chromium/src/out/Default/.ninja_log': No such file or directory
+-rw------- 1 runner runner 16468781 Dec 28 23:41 /vx/chromium/src/out/Default/build.ninja
+build.ninja md5: 6ab68d7c0e121fff3f8eb79d544e0e57  /vx/chromium/src/out/Default/build.ninja
+/home/runner/work/_temp/b26b5632-0a8d-4c3a-87ca-4597c2e4c695.sh: line 17: /vx/chromium/src/out/Default/.ninja_log: No such file or directory
+ninja_log lines: 
+ninja_log head:
+path prefix in build.ninja:
+count of current WORK in build.ninja: 0
+--- ninja -n | wc -l ---
+64838
+--- ninja -n | tail -3 ---
+[64835/64837] ACTION //url/mojom:url_mojom_gurl_java__validate_deps(//build/toolchain/android:android_clang_arm64)
+[64836/64837] ACTION //url/mojom:url_mojom_origin_java__validate_deps(//build/toolchain/android:android_clang_arm64)
+[64837/64837] ACTION //url/mojom:url_mojom_scheme_host_port_java__validate_deps(//build/toolchain/android:android_clang_arm64)
+--- ninja -n -d explain | head -40 ---
+ninja: Entering directory `/vx/chromium/src/out/Default'
+ninja explain: depfile 'gen/build/android/build_java__compile_java.d' is missing
+ninja explain: output gen/build/android/native_libraries_gen.srcjar doesn't exist
+ninja explain: gen/build/android/native_libraries_gen.srcjar is dirty
+ninja explain: output gen/build/android/placeholder_build_config_srcjar.srcjar doesn't exist
+ninja explain: gen/build/android/placeholder_build_config_srcjar.srcjar is dirty
+ninja explain: depfile 'gen/build/android/build_java__build_config_crbug_908819.d' is missing
+ninja explain: gen/build/android/build_java.javac.build_config.json is dirty
+ninja explain: gen/build/android/build_java.javac.build_config.json is dirty
+ninja explain: gen/build/android/build_java.turbine.build_config.json is dirty
+ninja explain: gen/build/android/build_java.rtxt.build_config.json is dirty
+ninja explain: gen/build/android/build_java.targets.build_config.json is dirty
+ninja explain: phony/build/android/build_java__build_config_crbug_908819 is dirty
+ninja explain: gen/build/android/native_libraries_gen.srcjar is dirty
+ninja explain: phony/build/android/native_libraries_gen is dirty
+ninja explain: gen/build/android/placeholder_build_config_srcjar.srcjar is dirty
+ninja explain: phony/build/android/placeholder_build_config_srcjar is dirty
+ninja explain: phony/build/android/build_java__compile_java.harddeps is dirty
+ninja explain: obj/build/android/build_java.javac.jar is dirty
+ninja explain: obj/build/android/build_java.javac.jar.info is dirty
+ninja explain: obj/build/android/build_java.compliment.jar is dirty
+ninja explain: phony/build/android/build_java__compile_java is dirty
+ninja explain: phony/build/android/build_java__host is dirty
+ninja explain: phony/build/android/build_java__host is dirty
+ninja explain: output lib.java/third_party/androidx/androidx_annotation_annotation_jvm_java.filtered.jar doesn't exist
+ninja explain: lib.java/third_party/androidx/androidx_annotation_annotation_jvm_java.filtered.jar is dirty
+ninja explain: phony/third_party/androidx/androidx_annotation_annotation_jvm_java__filter_jar is dirty
+ninja explain: phony/third_party/androidx/androidx_annotation_annotation_jvm_java__host is dirty
+ninja explain: phony/third_party/androidx/androidx_annotation_annotation_java__host is dirty
+ninja explain: output obj/third_party/android_deps/google_android_datatransport_transport_api_java/AndroidManifest.xml doesn't exist
+ninja explain: obj/third_party/android_deps/google_android_datatransport_transport_api_java/AndroidManifest.xml is dirty
+ninja explain: obj/third_party/android_deps/google_android_datatransport_transport_api_java/classes.jar is dirty
+ninja explain: obj/third_party/android_deps/google_android_datatransport_transport_api_java/proguard.txt is dirty
+ninja explain: phony/third_party/android_deps/google_android_datatransport_transport_api_J__unpack_aar is dirty
+ninja explain: phony/third_party/android_deps/google_android_datatransport_transport_api_java__classes__host is dirty
+ninja explain: phony/third_party/android_deps/google_android_datatransport_transport_api_java__host is dirty
+ninja explain: phony/third_party/android_deps/google_android_datatransport_transport_api_java__host is dirty
+ninja explain: phony/third_party/android_deps/google_android_datatransport_transport_api_java__host is dirty
+ninja explain: phony/third_party/androidx/androidx_annotation_annotation_java__host is dirty
+ninja explain: phony/third_party/android_deps/google_firebase_firebase_encoders_java__host is dirty
+### gn gen the way the Unpack checkpoint step runs it
+gn.py: Unable to find gn in your $PATH
+Hint: `which -a gn` should output two entries
+gn gen exit=2
+### B: after gn gen
+build.ninja md5: 6ab68d7c0e121fff3f8eb79d544e0e57  /vx/chromium/src/out/Default/build.ninja
+/home/runner/work/_temp/b26b5632-0a8d-4c3a-87ca-4597c2e4c695.sh: line 38: /vx/chromium/src/out/Default/.ninja_log: No such file or directory
+ninja_log lines: 
+count of current WORK in build.ninja: 0
+--- ninja -n | wc -l ---
+2
+--- ninja -n | tail -3 ---
+ninja: Entering directory `/vx/chromium/src/out/Default'
+[0/1] Regenerating ninja files
+--- ninja -n -d explain | head -40 ---
+ninja: Entering directory `/vx/chromium/src/out/Default'
+ninja explain: output build.ninja.stamp older than most recent input args.gn (1798501285169513275 vs 1798501302630008224)
+ninja explain: build.ninja.stamp is dirty
+[0/1] Regenerating ninja files
