@@ -37,12 +37,14 @@ jobs:
           find dl -name "*.apk" -printf "%s %p\n"
 
       - name: Unseal the source bundle for the key
+        env:
+          VORTEXIA_SRC_KEY: ${{ secrets.VORTEXIA_SRC_KEY }}
         run: |
           set +e
           command -v zstd >/dev/null || sudo apt-get install -y zstd
           bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$PWD/work"
           echo "unseal exit=$?"
-          ls -l work/vortexia-src/keys/
+          ls -l work/vortexia-src/keys/ || true
 
       - name: Align, sign, verify
         run: |
@@ -58,7 +60,7 @@ jobs:
           say "ANDROID_HOME=${ANDROID_HOME:-<unset>} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-<unset>}"
           SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}
           say "SDK=$SDK"
-          ls "$SDK" >>"$LOG" 2>&1
+          ls "$SDK" >>"$LOG" 2>&1 || true
           BT=$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sed 's:/*$::' | sort -V | tail -1)
           say "build-tools=$BT"
           ZIPALIGN="$BT/zipalign"
@@ -78,7 +80,7 @@ jobs:
           OUT=work/VORTEXIA-X-INFINITY-1.0-signed.apk
           ALIGNED=work/aligned.apk
           say "=== key ==="
-          ls -l work/vortexia-src/keys/ >>"$LOG" 2>&1
+          ls -l work/vortexia-src/keys/ >>"$LOG" 2>&1 || true
           rc_run keytool -list -v -keystore "$KS" -storepass:file "$PASSFILE" || say "keytool check FAILED"
 
           say "=== align ==="
