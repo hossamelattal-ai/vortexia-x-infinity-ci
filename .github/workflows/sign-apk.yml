@@ -2,8 +2,10 @@ name: sign-apk
 
 # Signs an already-built APK artifact with the VORTEXIA key that travels inside the encrypted source
 # bundle (keys/vx-browser.jks, alias vxbrowser). That key belongs to VORTEXIA only; the StreamBox
-# IPTV key is never used here. The job re-aligns the package to 16 KB pages, signs it, verifies the
-# signature, and prints the certificate, the hash and the size. It builds nothing.
+# IPTV key is never used here. The job re-aligns the package to 16 KB pages when the build-tools
+# support it, signs it, verifies the signature, and writes every command and its exit code into
+# reports/sign-<run_id>.txt, which it commits back to the repository so the numbers can be read
+# without access to the job log. It builds nothing.
 
 on:
   workflow_dispatch:
@@ -17,7 +19,7 @@ on:
 
 permissions:
   actions: read
-  contents: read
+  contents: write
 
 jobs:
   sign:
@@ -32,7 +34,7 @@ jobs:
           RUN_ID: ${{ inputs.run_id }}
           ART: ${{ inputs.artifact_name }}
         run: |
-          mkdir -p dl work
+          mkdir -p dl work reports
           gh run download "$RUN_ID" -n "$ART" -D dl
           find dl -name "*.apk" -printf "%s %p\n"
 
@@ -46,35 +48,97 @@ jobs:
 
       - name: Align, sign, verify
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          LOG=work/sign-report.txt
+          : > "$LOG"
+          say() { echo "$@" | tee -a "$LOG"; }
+          rc_run() { echo "\$ $*" >>"$LOG"; "$@" >>"$LOG" 2>&1; local rc=$?; echo "exit=$rc" >>"$LOG"; return $rc; }
+
+          say "=== environment ==="
+          say "ANDROID_HOME=${ANDROID_HOME:-<unset>} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-<unset>}"
           SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}
-          BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)
-          echo "build-tools=$BT"
+          say "SDK=$SDK"
+          ls -d "$SDK" >>"$LOG" 2>&1
+          ls "$SDK" >>"$LOG" 2>&1
+          ls "$SDK/build-tools" >>"$LOG" 2>&1
+
+          ZIPALIGN=$(find "$SDK" /usr/local/lib/android /opt/android-sdk /usr/lib/android-sdk -maxdepth 4 -type f -name zipalign 2>/dev/null | sort -V | tail -1)
+          APKSIGNER=$(find "$SDK" /usr/local/lib/android /opt/android-sdk /usr/lib/android-sdk -maxdepth 4 -type f -name apksigner 2>/dev/null | sort -V | tail -1)
+          AAPT2=$(find "$SDK" /usr/local/lib/android /opt/android-sdk /usr/lib/android-sdk -maxdepth 4 -type f -name aapt2 2>/dev/null | sort -V | tail -1)
+          say "zipalign=$ZIPALIGN"
+          say "apksigner=$APKSIGNER"
+          say "aapt2=$AAPT2"
+          if [ -z "$ZIPALIGN" ] || [ -z "$APKSIGNER" ]; then
+            say "BUILD-TOOLS NOT FOUND"
+            find / -maxdepth 6 -type f -name apksigner 2>/dev/null | head -5 >>"$LOG"
+            cp "$LOG" "reports/sign-${{ inputs.run_id }}.txt"
+            exit 0
+          fi
+          "$ZIPALIGN" -h >>"$LOG" 2>&1 || true
+
+          say "=== input ==="
           APK=$(find dl -name "*.apk" | head -1)
+          say "apk=$APK"
+          stat -c "input_bytes=%s" "$APK" | tee -a "$LOG"
           KS=work/vortexia-src/keys/vx-browser.jks
           PASSFILE=work/vortexia-src/keys/keystore.pass
           OUT=work/VORTEXIA-X-INFINITY-1.0-signed.apk
-          "$BT/zipalign" -P 16 -f -p 4 "$APK" work/aligned.apk
-          "$BT/apksigner" sign --ks "$KS" --ks-pass "file:$PASSFILE" \
-            --ks-key-alias vxbrowser --out "$OUT" work/aligned.apk
-          {
-            echo "### Signed APK"
-            echo '```'
-            echo "input=$APK"
-            stat -c "input_bytes=%s" "$APK"
-            stat -c "signed_bytes=%s" "$OUT"
-            sha256sum "$OUT"
-            echo "--- apksigner verify --print-certs ---"
-            "$BT/apksigner" verify --print-certs "$OUT"
-            echo "--- zipalign -c -P 16 ---"
-            "$BT/zipalign" -c -P 16 -v 4 "$OUT" | tail -3
-            echo "--- label ---"
-            "$BT/aapt2" dump badging "$OUT" | grep -E "^package:|application-label:'" | head -4
-            echo '```'
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+          ALIGNED=work/aligned.apk
+          say "=== key ==="
+          ls -l work/vortexia-src/keys/ >>"$LOG" 2>&1
+          keytool -list -v -keystore "$KS" -storepass:file "$PASSFILE" >>"$LOG" 2>&1 || say "keytool check FAILED"
+
+          say "=== align ==="
+          if ! rc_run "$ZIPALIGN" -P 16 -f -p 4 "$APK" "$ALIGNED"; then
+            say "zipalign -P 16 failed; retrying with 4-byte alignment only"
+            rm -f "$ALIGNED"
+            rc_run "$ZIPALIGN" -f -p 4 "$APK" "$ALIGNED" || say "zipalign plain FAILED"
+          fi
+          stat -c "aligned_bytes=%s" "$ALIGNED" >>"$LOG" 2>&1
+
+          say "=== sign ==="
+          rc_run "$APKSIGNER" sign --ks "$KS" --ks-pass "file:$PASSFILE" --ks-key-alias vxbrowser --out "$OUT" "$ALIGNED" || say "apksigner sign FAILED"
+
+          say "=== result ==="
+          if [ -s "$OUT" ]; then
+            stat -c "signed_bytes=%s" "$OUT" | tee -a "$LOG"
+            sha256sum "$OUT" | tee -a "$LOG"
+            say "--- apksigner verify --print-certs ---"
+            "$APKSIGNER" verify --print-certs "$OUT" >>"$LOG" 2>&1 || say "apksigner verify FAILED"
+            say "--- zipalign -c -P 16 ---"
+            "$ZIPALIGN" -c -P 16 -v 4 "$OUT" 2>&1 | tail -3 >>"$LOG" || true
+            say "--- label ---"
+            if [ -n "$AAPT2" ]; then
+              "$AAPT2" dump badging "$OUT" 2>&1 | grep -E "^package:|application-label:'" | head -4 >>"$LOG" || true
+            fi
+          else
+            say "NO SIGNED OUTPUT"
+          fi
+          cp "$LOG" "reports/sign-${{ inputs.run_id }}.txt"
+          echo "----- report tail -----"
+          tail -70 "$LOG"
 
       - name: Upload the signed APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: vortexia-apk-signed
           path: work/VORTEXIA-X-INFINITY-1.0-signed.apk
+          if-no-files-found: warn
+
+      - name: Publish the report to the repository
+        if: always()
+        run: |
+          set -uo pipefail
+          mkdir -p reports
+          if [ ! -s "reports/sign-${{ inputs.run_id }}.txt" ] && [ -s work/sign-report.txt ]; then
+            cp work/sign-report.txt "reports/sign-${{ inputs.run_id }}.txt"
+          fi
+          if [ ! -s "reports/sign-${{ inputs.run_id }}.txt" ]; then
+            echo "sign-apk step never wrote a report (job failed before or inside setup)" > "reports/sign-${{ inputs.run_id }}.txt"
+          fi
+          git config user.name "vortexia-ci"
+          git config user.email "vortexia-ci@users.noreply.github.com"
+          git add reports
+          git commit -m "ci: sign report for run ${{ inputs.run_id }}" || echo "nothing to commit"
+          git push || echo "push failed"
