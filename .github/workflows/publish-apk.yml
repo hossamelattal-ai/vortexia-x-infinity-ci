@@ -57,7 +57,15 @@ jobs:
           [ -x "$BT/apksigner" ] || { echo "apksigner not found under $SDK"; exit 1; }
           echo "build-tools: $BT"
           "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -3 || true
-          "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --ks-key-alias vxbrowser --out signed.apk "$APK"
+          if "$BT/zipalign" -h 2>&1 | grep -q -- "-P"; then
+            "$BT/zipalign" -f -p 4 -P 16 "$APK" aligned.apk
+            ALIGN="$("$BT/zipalign" -c -p 4 -P 16 aligned.apk >/dev/null 2>&1 && echo align16_ok || echo align16_bad)"
+          else
+            "$BT/zipalign" -f -p 4 "$APK" aligned.apk
+            ALIGN="$("$BT/zipalign" -c -p 4 aligned.apk >/dev/null 2>&1 && echo align4_ok || echo align4_bad)"
+          fi
+          echo "alignment=$ALIGN"
+          "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --ks-key-alias vxbrowser --out signed.apk aligned.apk
           echo "--- verify ---"
           "$BT/apksigner" verify --print-certs signed.apk
           echo "--- hashes ---"
