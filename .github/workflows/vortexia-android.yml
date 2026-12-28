@@ -209,21 +209,33 @@ jobs:
           # the tree the builder sees match the args the bundle carries.
           export PATH="$WORK/chromium/depot_tools:$PATH"
           OUT="$WORK/chromium/src/out/Default"
-          if gn gen "$OUT" >>"$WORK/build.log" 2>&1; then
-            echo "gn gen re-run after unpack: build.ninja matches args.gn"
+          # The checkpoint also carries the args.gn of the stage that saved it, so the unpack puts an
+          # older GN configuration back over the one prepare.sh wrote from this bundle. Copy the
+          # bundle's args back before regenerating: run 52224311682 regenerated with the restored
+          # args.gn, which predated android_static_analysis="on", and the java validators still got
+          # --use-build-server.
+          ARGS_SRC=bundle
+          if [ -f "$WORK/args.used.gn" ]; then
+            cp -f "$WORK/args.used.gn" "$OUT/args.gn"
           else
-            echo "gn gen after unpack failed; the restored build.ninja stays in place"
+            ARGS_SRC=restored
           fi
-          BS=$(grep -c 'use-build-server' "$OUT/build.ninja" 2>/dev/null || true)
+          GN=ok
+          gn gen "$OUT" >>"$WORK/build.log" 2>&1 || GN=failed
           SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
+          # Every generated ninja file, not only build.ninja: the java ACTION commands live in the
+          # per-target files, so counting in build.ninja alone reported 0 while the flag was there.
+          BS=$(grep -rh 'use-build-server' "$OUT" --include='*.ninja' 2>/dev/null | wc -l)
+          echo "args_source=$ARGS_SRC gn_gen=$GN"
           echo "args: $SA"
-          echo "build_server_flags_in_build_ninja=$BS"
+          echo "build_server_flags_in_ninja_files=$BS"
           if [ -n "$GITHUB_STEP_SUMMARY" ]; then
             {
               echo "### GN after unpack"
               echo '```'
+              echo "args_source=$ARGS_SRC gn_gen=$GN"
               echo "$SA"
-              echo "build_server_flags_in_build_ninja=$BS"
+              echo "build_server_flags_in_ninja_files=$BS"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -494,21 +506,33 @@ jobs:
           # the tree the builder sees match the args the bundle carries.
           export PATH="$WORK/chromium/depot_tools:$PATH"
           OUT="$WORK/chromium/src/out/Default"
-          if gn gen "$OUT" >>"$WORK/build.log" 2>&1; then
-            echo "gn gen re-run after unpack: build.ninja matches args.gn"
+          # The checkpoint also carries the args.gn of the stage that saved it, so the unpack puts an
+          # older GN configuration back over the one prepare.sh wrote from this bundle. Copy the
+          # bundle's args back before regenerating: run 52224311682 regenerated with the restored
+          # args.gn, which predated android_static_analysis="on", and the java validators still got
+          # --use-build-server.
+          ARGS_SRC=bundle
+          if [ -f "$WORK/args.used.gn" ]; then
+            cp -f "$WORK/args.used.gn" "$OUT/args.gn"
           else
-            echo "gn gen after unpack failed; the restored build.ninja stays in place"
+            ARGS_SRC=restored
           fi
-          BS=$(grep -c 'use-build-server' "$OUT/build.ninja" 2>/dev/null || true)
+          GN=ok
+          gn gen "$OUT" >>"$WORK/build.log" 2>&1 || GN=failed
           SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
+          # Every generated ninja file, not only build.ninja: the java ACTION commands live in the
+          # per-target files, so counting in build.ninja alone reported 0 while the flag was there.
+          BS=$(grep -rh 'use-build-server' "$OUT" --include='*.ninja' 2>/dev/null | wc -l)
+          echo "args_source=$ARGS_SRC gn_gen=$GN"
           echo "args: $SA"
-          echo "build_server_flags_in_build_ninja=$BS"
+          echo "build_server_flags_in_ninja_files=$BS"
           if [ -n "$GITHUB_STEP_SUMMARY" ]; then
             {
               echo "### GN after unpack"
               echo '```'
+              echo "args_source=$ARGS_SRC gn_gen=$GN"
               echo "$SA"
-              echo "build_server_flags_in_build_ninja=$BS"
+              echo "build_server_flags_in_ninja_files=$BS"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -779,21 +803,33 @@ jobs:
           # the tree the builder sees match the args the bundle carries.
           export PATH="$WORK/chromium/depot_tools:$PATH"
           OUT="$WORK/chromium/src/out/Default"
-          if gn gen "$OUT" >>"$WORK/build.log" 2>&1; then
-            echo "gn gen re-run after unpack: build.ninja matches args.gn"
+          # The checkpoint also carries the args.gn of the stage that saved it, so the unpack puts an
+          # older GN configuration back over the one prepare.sh wrote from this bundle. Copy the
+          # bundle's args back before regenerating: run 52224311682 regenerated with the restored
+          # args.gn, which predated android_static_analysis="on", and the java validators still got
+          # --use-build-server.
+          ARGS_SRC=bundle
+          if [ -f "$WORK/args.used.gn" ]; then
+            cp -f "$WORK/args.used.gn" "$OUT/args.gn"
           else
-            echo "gn gen after unpack failed; the restored build.ninja stays in place"
+            ARGS_SRC=restored
           fi
-          BS=$(grep -c 'use-build-server' "$OUT/build.ninja" 2>/dev/null || true)
+          GN=ok
+          gn gen "$OUT" >>"$WORK/build.log" 2>&1 || GN=failed
           SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
+          # Every generated ninja file, not only build.ninja: the java ACTION commands live in the
+          # per-target files, so counting in build.ninja alone reported 0 while the flag was there.
+          BS=$(grep -rh 'use-build-server' "$OUT" --include='*.ninja' 2>/dev/null | wc -l)
+          echo "args_source=$ARGS_SRC gn_gen=$GN"
           echo "args: $SA"
-          echo "build_server_flags_in_build_ninja=$BS"
+          echo "build_server_flags_in_ninja_files=$BS"
           if [ -n "$GITHUB_STEP_SUMMARY" ]; then
             {
               echo "### GN after unpack"
               echo '```'
+              echo "args_source=$ARGS_SRC gn_gen=$GN"
               echo "$SA"
-              echo "build_server_flags_in_build_ninja=$BS"
+              echo "build_server_flags_in_ninja_files=$BS"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -1064,21 +1100,33 @@ jobs:
           # the tree the builder sees match the args the bundle carries.
           export PATH="$WORK/chromium/depot_tools:$PATH"
           OUT="$WORK/chromium/src/out/Default"
-          if gn gen "$OUT" >>"$WORK/build.log" 2>&1; then
-            echo "gn gen re-run after unpack: build.ninja matches args.gn"
+          # The checkpoint also carries the args.gn of the stage that saved it, so the unpack puts an
+          # older GN configuration back over the one prepare.sh wrote from this bundle. Copy the
+          # bundle's args back before regenerating: run 52224311682 regenerated with the restored
+          # args.gn, which predated android_static_analysis="on", and the java validators still got
+          # --use-build-server.
+          ARGS_SRC=bundle
+          if [ -f "$WORK/args.used.gn" ]; then
+            cp -f "$WORK/args.used.gn" "$OUT/args.gn"
           else
-            echo "gn gen after unpack failed; the restored build.ninja stays in place"
+            ARGS_SRC=restored
           fi
-          BS=$(grep -c 'use-build-server' "$OUT/build.ninja" 2>/dev/null || true)
+          GN=ok
+          gn gen "$OUT" >>"$WORK/build.log" 2>&1 || GN=failed
           SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
+          # Every generated ninja file, not only build.ninja: the java ACTION commands live in the
+          # per-target files, so counting in build.ninja alone reported 0 while the flag was there.
+          BS=$(grep -rh 'use-build-server' "$OUT" --include='*.ninja' 2>/dev/null | wc -l)
+          echo "args_source=$ARGS_SRC gn_gen=$GN"
           echo "args: $SA"
-          echo "build_server_flags_in_build_ninja=$BS"
+          echo "build_server_flags_in_ninja_files=$BS"
           if [ -n "$GITHUB_STEP_SUMMARY" ]; then
             {
               echo "### GN after unpack"
               echo '```'
+              echo "args_source=$ARGS_SRC gn_gen=$GN"
               echo "$SA"
-              echo "build_server_flags_in_build_ninja=$BS"
+              echo "build_server_flags_in_ninja_files=$BS"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -1349,21 +1397,33 @@ jobs:
           # the tree the builder sees match the args the bundle carries.
           export PATH="$WORK/chromium/depot_tools:$PATH"
           OUT="$WORK/chromium/src/out/Default"
-          if gn gen "$OUT" >>"$WORK/build.log" 2>&1; then
-            echo "gn gen re-run after unpack: build.ninja matches args.gn"
+          # The checkpoint also carries the args.gn of the stage that saved it, so the unpack puts an
+          # older GN configuration back over the one prepare.sh wrote from this bundle. Copy the
+          # bundle's args back before regenerating: run 52224311682 regenerated with the restored
+          # args.gn, which predated android_static_analysis="on", and the java validators still got
+          # --use-build-server.
+          ARGS_SRC=bundle
+          if [ -f "$WORK/args.used.gn" ]; then
+            cp -f "$WORK/args.used.gn" "$OUT/args.gn"
           else
-            echo "gn gen after unpack failed; the restored build.ninja stays in place"
+            ARGS_SRC=restored
           fi
-          BS=$(grep -c 'use-build-server' "$OUT/build.ninja" 2>/dev/null || true)
+          GN=ok
+          gn gen "$OUT" >>"$WORK/build.log" 2>&1 || GN=failed
           SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
+          # Every generated ninja file, not only build.ninja: the java ACTION commands live in the
+          # per-target files, so counting in build.ninja alone reported 0 while the flag was there.
+          BS=$(grep -rh 'use-build-server' "$OUT" --include='*.ninja' 2>/dev/null | wc -l)
+          echo "args_source=$ARGS_SRC gn_gen=$GN"
           echo "args: $SA"
-          echo "build_server_flags_in_build_ninja=$BS"
+          echo "build_server_flags_in_ninja_files=$BS"
           if [ -n "$GITHUB_STEP_SUMMARY" ]; then
             {
               echo "### GN after unpack"
               echo '```'
+              echo "args_source=$ARGS_SRC gn_gen=$GN"
               echo "$SA"
-              echo "build_server_flags_in_build_ninja=$BS"
+              echo "build_server_flags_in_ninja_files=$BS"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -1634,21 +1694,33 @@ jobs:
           # the tree the builder sees match the args the bundle carries.
           export PATH="$WORK/chromium/depot_tools:$PATH"
           OUT="$WORK/chromium/src/out/Default"
-          if gn gen "$OUT" >>"$WORK/build.log" 2>&1; then
-            echo "gn gen re-run after unpack: build.ninja matches args.gn"
+          # The checkpoint also carries the args.gn of the stage that saved it, so the unpack puts an
+          # older GN configuration back over the one prepare.sh wrote from this bundle. Copy the
+          # bundle's args back before regenerating: run 52224311682 regenerated with the restored
+          # args.gn, which predated android_static_analysis="on", and the java validators still got
+          # --use-build-server.
+          ARGS_SRC=bundle
+          if [ -f "$WORK/args.used.gn" ]; then
+            cp -f "$WORK/args.used.gn" "$OUT/args.gn"
           else
-            echo "gn gen after unpack failed; the restored build.ninja stays in place"
+            ARGS_SRC=restored
           fi
-          BS=$(grep -c 'use-build-server' "$OUT/build.ninja" 2>/dev/null || true)
+          GN=ok
+          gn gen "$OUT" >>"$WORK/build.log" 2>&1 || GN=failed
           SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
+          # Every generated ninja file, not only build.ninja: the java ACTION commands live in the
+          # per-target files, so counting in build.ninja alone reported 0 while the flag was there.
+          BS=$(grep -rh 'use-build-server' "$OUT" --include='*.ninja' 2>/dev/null | wc -l)
+          echo "args_source=$ARGS_SRC gn_gen=$GN"
           echo "args: $SA"
-          echo "build_server_flags_in_build_ninja=$BS"
+          echo "build_server_flags_in_ninja_files=$BS"
           if [ -n "$GITHUB_STEP_SUMMARY" ]; then
             {
               echo "### GN after unpack"
               echo '```'
+              echo "args_source=$ARGS_SRC gn_gen=$GN"
               echo "$SA"
-              echo "build_server_flags_in_build_ninja=$BS"
+              echo "build_server_flags_in_ninja_files=$BS"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
