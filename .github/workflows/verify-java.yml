@@ -45,6 +45,17 @@ jobs:
           echo "delta files:"; find w/vortexia-src/vortexia/sync w/vortexia-src/tests/java -name '*.java' -newer layer-extra.b64 2>/dev/null | head -10 || true
           ls -l w/vortexia-src/vortexia/sync/ExportFile.java w/vortexia-src/tests/java/com/vortexia/sync/ExportFileRoundTrip.java
 
+      - name: Check the patch series against the real files at the pin
+        run: |
+          set -euo pipefail
+          bash w/vortexia-src/tools/check_patches_real.sh | tee patches.txt
+          {
+            echo "### Patch series at the pin"
+            echo '```'
+            cat patches.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
