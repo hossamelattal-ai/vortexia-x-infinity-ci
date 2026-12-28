@@ -41,10 +41,20 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # The cache version hash covers the path string, so the restore has to name the exact path the
+      # build saved from: the relay packs into <workroot>/vx/checkpoint, and workroot is /mnt when it
+      # has more room. Restoring into "ck" misses even with the right key.
+      - name: Prepare the path the checkpoint was saved from
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt/vx/checkpoint
+          sudo chown -R "$USER:$USER" /mnt/vx
+          ls -ld /mnt/vx/checkpoint
+
       - name: Restore the checkpoint from cache
         uses: actions/cache/restore@v4
         with:
-          path: ck
+          path: /mnt/vx/checkpoint
           key: ${{ inputs.cache_key }}
           fail-on-cache-miss: false
 
@@ -52,12 +62,12 @@ jobs:
         id: v
         run: |
           set -euo pipefail
-          ls -l ck 2>/dev/null || true
-          if [ ! -f ck/checkpoint.tar.zst ]; then
+          ls -l /mnt/vx/checkpoint 2>/dev/null || true
+          if [ ! -f /mnt/vx/checkpoint/checkpoint.tar.zst ]; then
             echo "the requested key is not in the cache; see the ### Caches block above for the keys that are"
             exit 1
           fi
-          F=ck/checkpoint.tar.zst
+          F=/mnt/vx/checkpoint/checkpoint.tar.zst
           [ -f "$F" ] || { echo "checkpoint.tar.zst missing in the restored cache"; exit 1; }
           command -v zstd >/dev/null || sudo apt-get install -y zstd
           zstd -t "$F"
@@ -130,5 +140,5 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
             --title "VORTEXIA build checkpoints" \
             --notes "Durable copies of the relay build trees. Each checkpoint.tar.zst is one stage; RESTORE.md is generated from the file itself."
-          gh release upload "$TAG" ck/checkpoint.tar.zst RESTORE.md --clobber
+          gh release upload "$TAG" /mnt/vx/checkpoint/checkpoint.tar.zst RESTORE.md --clobber
           gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size) \(.url)"'
