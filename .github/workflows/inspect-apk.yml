@@ -73,3 +73,33 @@ jobs:
             unzip -l "$APK" | awk '{print $4}' | grep -E "^META-INF/" | head -10
             echo "\`\`\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Deep checks
+        run: |
+          set +e
+          APK=$(find dl -name "*.apk" | head -1)
+          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          mkdir -p x
+          ( cd x && unzip -o -q "../$APK" "lib/arm64-v8a/*" "AndroidManifest.xml" )
+          {
+            echo "### Deep checks"
+            echo "\`\`\`"
+            echo "--- label / activity / sdk ---"
+            "$BT/aapt2" dump badging "$APK" 2>/dev/null | grep -E "^(application-label|application:|launchable-activity|native-code|sdkVersion|targetSdkVersion|package)"
+            echo "--- manifest flags ---"
+            "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" 2>/dev/null | grep -iE "extractNativeLibs|useLegacyPackaging|largeHeap|android:name" | head -8
+            echo "--- zipalign 4 ---"
+            "$BT/zipalign" -c -p 4 "$APK" && echo align4_ok || echo align4_bad
+            echo "--- zipalign 16k ---"
+            if "$BT/zipalign" -h 2>&1 | grep -q -- "-P"; then "$BT/zipalign" -c -p 4 -P 16 "$APK" && echo align16_ok || echo align16_bad; else echo align16_unsupported; fi
+            echo "--- libs ---"
+            ls -l x/lib/arm64-v8a/ | head -12
+            echo "--- libchrome.so LOAD align ---"
+            readelf -lW x/lib/arm64-v8a/libchrome.so 2>/dev/null | grep -E "^  LOAD" | awk '{print $NF}' | sort -u
+            file x/lib/arm64-v8a/libchrome.so
+            echo "--- desktop markers ---"
+            unzip -p "$APK" classes.dex | strings | grep -ciE "desktop_android|DesktopWindow"
+            "$BT/aapt2" dump resources "$APK" 2>/dev/null | grep -ciE "desktop"
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"
