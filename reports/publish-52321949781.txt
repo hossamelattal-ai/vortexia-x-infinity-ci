@@ -1,0 +1,73 @@
+### Signed APK
+
+### Slim APK
+
+### 16 KB alignment evidence (build-tools /usr/local/lib/android/sdk/build-tools/37.0.0)
+--- aligned.apk ---
+fail_lines=0
+so_entries (offset name status):
+87474176 lib/arm64-v8a/libchrome.so (OK)
+363528192 lib/arm64-v8a/libchromium_android_linker.so (OK)
+363560960 lib/arm64-v8a/libcrashpad_handler_trampoline.so (OK)
+363577344 lib/arm64-v8a/libimpress_api_jni.so (OK)
+382222336 lib/arm64-v8a/libandroidx.xr.arcore.openxr.so (OK)
+382926848 lib/arm64-v8a/libandroidx.xr.runtime.openxr.so (OK)
+383500288 lib/arm64-v8a/libarcore_sdk_c.so (OK)
+383582208 lib/arm64-v8a/libarcore_sdk_jni.so (OK)
+check_tail: Verification successful
+check_rc=0
+--- signed.apk ---
+fail_lines=0
+so_entries (offset name status):
+87490560 lib/arm64-v8a/libchrome.so (OK)
+363544576 lib/arm64-v8a/libchromium_android_linker.so (OK)
+363577344 lib/arm64-v8a/libcrashpad_handler_trampoline.so (OK)
+363593728 lib/arm64-v8a/libimpress_api_jni.so (OK)
+382238720 lib/arm64-v8a/libandroidx.xr.arcore.openxr.so (OK)
+382943232 lib/arm64-v8a/libandroidx.xr.runtime.openxr.so (OK)
+383516672 lib/arm64-v8a/libarcore_sdk_c.so (OK)
+383598592 lib/arm64-v8a/libarcore_sdk_jni.so (OK)
+check_tail: Verification successful
+check_rc=0
+--- slim-aligned.apk ---
+fail_lines=0
+so_entries (offset name status):
+87474176 lib/arm64-v8a/libchrome.so (OK)
+363528192 lib/arm64-v8a/libchromium_android_linker.so (OK)
+363560960 lib/arm64-v8a/libcrashpad_handler_trampoline.so (OK)
+363577344 lib/arm64-v8a/libimpress_api_jni.so (OK)
+382222336 lib/arm64-v8a/libandroidx.xr.arcore.openxr.so (OK)
+382926848 lib/arm64-v8a/libandroidx.xr.runtime.openxr.so (OK)
+383500288 lib/arm64-v8a/libarcore_sdk_c.so (OK)
+383582208 lib/arm64-v8a/libarcore_sdk_jni.so (OK)
+check_tail: Verification successful
+check_rc=0
+--- slim-signed.apk ---
+fail_lines=0
+so_entries (offset name status):
+87490560 lib/arm64-v8a/libchrome.so (OK)
+363544576 lib/arm64-v8a/libchromium_android_linker.so (OK)
+363577344 lib/arm64-v8a/libcrashpad_handler_trampoline.so (OK)
+363593728 lib/arm64-v8a/libimpress_api_jni.so (OK)
+382238720 lib/arm64-v8a/libandroidx.xr.arcore.openxr.so (OK)
+382943232 lib/arm64-v8a/libandroidx.xr.runtime.openxr.so (OK)
+383516672 lib/arm64-v8a/libarcore_sdk_c.so (OK)
+383598592 lib/arm64-v8a/libarcore_sdk_jni.so (OK)
+check_tail: Verification successful
+check_rc=0
+### Slim APK link
+```
+host=gofile
+bytes=422139787
+sha256=0d4c97f3e6694c2b01ff57c74b8645dfd3c641d2597a9c2334e9756705e9376b
+link=https://gofile.io/d/evP7PUDm
+link_check=http=200 first_bytes=3407
+```
+### APK link
+```
+host=gofile
+bytes=422139787
+sha256=0d4c97f3e6694c2b01ff57c74b8645dfd3c641d2597a9c2334e9756705e9376b
+link=https://gofile.io/d/t25Kep1h
+link_check=http=200 first_bytes=3407
+```
