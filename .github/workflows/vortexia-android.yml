@@ -255,6 +255,28 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      # The layer overlay is part of what every stage must guarantee, not a side effect of prepare:
+      # a restored checkpoint brings out/Default with a build.ninja that references the icon and the
+      # wordmark, while the files themselves come from icon_overlay/. Run 52321949781 s2 skipped
+      # prepare and failed in 0 minutes on exactly that ("vortexia_wordmark.png ... missing and no
+      # known rule to make it"). This step is idempotent and runs before every build.
+      - name: Apply layer overlay
+        env:
+          VX_ICON: "1"
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          SRC="$WORK/chromium/src"
+          ROOT="$WORK/vortexia-src"
+          [ -d "$SRC" ] || { echo "no source tree at $SRC"; exit 1; }
+          rm -rf "$SRC/vortexia"
+          cp -r "$ROOT/vortexia" "$SRC/vortexia"
+          n=0
+          if [ "${VX_ICON:-0}" = "1" ] && [ -d "$ROOT/icon_overlay" ]; then
+            cp -r "$ROOT/icon_overlay/." "$SRC/"
+            n=$(find "$ROOT/icon_overlay" -type f | wc -l)
+          fi
+          echo "layer overlay applied: vortexia/ + $n icon files"
+
       - name: Build
         id: build
         env:
@@ -603,6 +625,28 @@ jobs:
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      # The layer overlay is part of what every stage must guarantee, not a side effect of prepare:
+      # a restored checkpoint brings out/Default with a build.ninja that references the icon and the
+      # wordmark, while the files themselves come from icon_overlay/. Run 52321949781 s2 skipped
+      # prepare and failed in 0 minutes on exactly that ("vortexia_wordmark.png ... missing and no
+      # known rule to make it"). This step is idempotent and runs before every build.
+      - name: Apply layer overlay
+        env:
+          VX_ICON: "1"
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          SRC="$WORK/chromium/src"
+          ROOT="$WORK/vortexia-src"
+          [ -d "$SRC" ] || { echo "no source tree at $SRC"; exit 1; }
+          rm -rf "$SRC/vortexia"
+          cp -r "$ROOT/vortexia" "$SRC/vortexia"
+          n=0
+          if [ "${VX_ICON:-0}" = "1" ] && [ -d "$ROOT/icon_overlay" ]; then
+            cp -r "$ROOT/icon_overlay/." "$SRC/"
+            n=$(find "$ROOT/icon_overlay" -type f | wc -l)
+          fi
+          echo "layer overlay applied: vortexia/ + $n icon files"
 
       - name: Build
         id: build
@@ -953,6 +997,28 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      # The layer overlay is part of what every stage must guarantee, not a side effect of prepare:
+      # a restored checkpoint brings out/Default with a build.ninja that references the icon and the
+      # wordmark, while the files themselves come from icon_overlay/. Run 52321949781 s2 skipped
+      # prepare and failed in 0 minutes on exactly that ("vortexia_wordmark.png ... missing and no
+      # known rule to make it"). This step is idempotent and runs before every build.
+      - name: Apply layer overlay
+        env:
+          VX_ICON: "1"
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          SRC="$WORK/chromium/src"
+          ROOT="$WORK/vortexia-src"
+          [ -d "$SRC" ] || { echo "no source tree at $SRC"; exit 1; }
+          rm -rf "$SRC/vortexia"
+          cp -r "$ROOT/vortexia" "$SRC/vortexia"
+          n=0
+          if [ "${VX_ICON:-0}" = "1" ] && [ -d "$ROOT/icon_overlay" ]; then
+            cp -r "$ROOT/icon_overlay/." "$SRC/"
+            n=$(find "$ROOT/icon_overlay" -type f | wc -l)
+          fi
+          echo "layer overlay applied: vortexia/ + $n icon files"
+
       - name: Build
         id: build
         env:
@@ -1301,6 +1367,28 @@ jobs:
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      # The layer overlay is part of what every stage must guarantee, not a side effect of prepare:
+      # a restored checkpoint brings out/Default with a build.ninja that references the icon and the
+      # wordmark, while the files themselves come from icon_overlay/. Run 52321949781 s2 skipped
+      # prepare and failed in 0 minutes on exactly that ("vortexia_wordmark.png ... missing and no
+      # known rule to make it"). This step is idempotent and runs before every build.
+      - name: Apply layer overlay
+        env:
+          VX_ICON: "1"
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          SRC="$WORK/chromium/src"
+          ROOT="$WORK/vortexia-src"
+          [ -d "$SRC" ] || { echo "no source tree at $SRC"; exit 1; }
+          rm -rf "$SRC/vortexia"
+          cp -r "$ROOT/vortexia" "$SRC/vortexia"
+          n=0
+          if [ "${VX_ICON:-0}" = "1" ] && [ -d "$ROOT/icon_overlay" ]; then
+            cp -r "$ROOT/icon_overlay/." "$SRC/"
+            n=$(find "$ROOT/icon_overlay" -type f | wc -l)
+          fi
+          echo "layer overlay applied: vortexia/ + $n icon files"
 
       - name: Build
         id: build
@@ -1651,6 +1739,28 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      # The layer overlay is part of what every stage must guarantee, not a side effect of prepare:
+      # a restored checkpoint brings out/Default with a build.ninja that references the icon and the
+      # wordmark, while the files themselves come from icon_overlay/. Run 52321949781 s2 skipped
+      # prepare and failed in 0 minutes on exactly that ("vortexia_wordmark.png ... missing and no
+      # known rule to make it"). This step is idempotent and runs before every build.
+      - name: Apply layer overlay
+        env:
+          VX_ICON: "1"
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          SRC="$WORK/chromium/src"
+          ROOT="$WORK/vortexia-src"
+          [ -d "$SRC" ] || { echo "no source tree at $SRC"; exit 1; }
+          rm -rf "$SRC/vortexia"
+          cp -r "$ROOT/vortexia" "$SRC/vortexia"
+          n=0
+          if [ "${VX_ICON:-0}" = "1" ] && [ -d "$ROOT/icon_overlay" ]; then
+            cp -r "$ROOT/icon_overlay/." "$SRC/"
+            n=$(find "$ROOT/icon_overlay" -type f | wc -l)
+          fi
+          echo "layer overlay applied: vortexia/ + $n icon files"
+
       - name: Build
         id: build
         env:
@@ -1999,6 +2109,28 @@ jobs:
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      # The layer overlay is part of what every stage must guarantee, not a side effect of prepare:
+      # a restored checkpoint brings out/Default with a build.ninja that references the icon and the
+      # wordmark, while the files themselves come from icon_overlay/. Run 52321949781 s2 skipped
+      # prepare and failed in 0 minutes on exactly that ("vortexia_wordmark.png ... missing and no
+      # known rule to make it"). This step is idempotent and runs before every build.
+      - name: Apply layer overlay
+        env:
+          VX_ICON: "1"
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          SRC="$WORK/chromium/src"
+          ROOT="$WORK/vortexia-src"
+          [ -d "$SRC" ] || { echo "no source tree at $SRC"; exit 1; }
+          rm -rf "$SRC/vortexia"
+          cp -r "$ROOT/vortexia" "$SRC/vortexia"
+          n=0
+          if [ "${VX_ICON:-0}" = "1" ] && [ -d "$ROOT/icon_overlay" ]; then
+            cp -r "$ROOT/icon_overlay/." "$SRC/"
+            n=$(find "$ROOT/icon_overlay" -type f | wc -l)
+          fi
+          echo "layer overlay applied: vortexia/ + $n icon files"
 
       - name: Build
         id: build
