@@ -1,0 +1,174 @@
+name: diagnose-dirty
+
+# Answers one question: why does a restored checkpoint come back fully dirty?
+#
+# It reproduces a stage's resume exactly - free space, work volume, unseal, resolve the checkpoint
+# key, restore the cache entry, fetch the source and configure, unpack the checkpoint - and then
+# measures with ninja twice: once with the checkpoint's own build.ninja and .ninja_log, and once
+# after the gn gen that the Unpack checkpoint step runs. Everything goes to
+# reports/dirty-<run_id>.txt, which is committed back so it can be read without the job log.
+
+on:
+  workflow_dispatch:
+    inputs:
+      cache_gen:
+        description: "Source-hash prefix of the checkpoint generation"
+        required: true
+        default: "b7d1a9c2e3f4"
+      target:
+        description: "ninja target to explain"
+        required: false
+        default: "chrome_public_apk"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  diag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL \
+                      /usr/local/share/boost "${AGENT_TOOLSDIRECTORY:-/nonexistent}" || true
+          sudo apt-get clean
+          df -h /
+
+      - name: Pick the work volume
+        id: vol
+        run: |
+          BEST=""; BEST_KB=0
+          for p in /mnt /; do
+            if [ -d "$p" ] && [ -w "$p" ]; then
+              kb=$(df -Pk "$p" | awk 'NR==2{print $4}')
+              if [ "$kb" -gt "$BEST_KB" ]; then BEST="$p"; BEST_KB="$kb"; fi
+            fi
+          done
+          echo "workroot=$BEST" >> "$GITHUB_OUTPUT"
+          echo "work volume: $BEST (${BEST_KB}KB free)"
+
+      - name: Prepare workspace
+        run: |
+          WORK="${{ steps.vol.outputs.workroot }}/vx"
+          sudo mkdir -p "$WORK" && sudo chown -R "$USER:$USER" "$WORK"
+          echo "WORK=$WORK" >> "$GITHUB_ENV"
+          echo "TMPDIR=$WORK/tmp" >> "$GITHUB_ENV"
+          echo "XDG_CACHE_HOME=$WORK/cache" >> "$GITHUB_ENV"
+          mkdir -p "$WORK/tmp" "$WORK/cache" "$WORK/checkpoint" reports
+          df -h "$WORK"
+
+      - name: Decrypt source
+        env:
+          VORTEXIA_SRC_KEY: ${{ secrets.VORTEXIA_SRC_KEY }}
+        run: |
+          command -v zstd >/dev/null || sudo apt-get install -y zstd
+          bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$WORK"
+          for lf in layer-extra.b64 layer-extra-*.b64; do
+            [ -f "$lf" ] || continue
+            base64 -d "$lf" > "$RUNNER_TEMP/$lf.tar.gz.enc"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:VORTEXIA_SRC_KEY \
+              -in "$RUNNER_TEMP/$lf.tar.gz.enc" -out "$RUNNER_TEMP/$lf.tar.gz"
+            tar -xzf "$RUNNER_TEMP/$lf.tar.gz" -C "$WORK/vortexia-src"
+            echo "layer delta applied ($lf)"
+          done
+          unset VORTEXIA_SRC_KEY
+
+      - name: Resolve checkpoint key
+        id: ckpt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(tr -d '[:space:]' < chromium.pin)
+          BASE="vx-out-$V-${{ inputs.cache_gen }}-arm64-true"
+          bash "$WORK/vortexia-src/ci/resolve-checkpoint.sh" "$BASE" 1 "${{ github.run_id }}" true
+
+      - name: Restore checkpoint
+        if: steps.ckpt.outputs.key != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
+          key: ${{ steps.ckpt.outputs.key }}
+
+      - name: Configure (fetch source and gn gen)
+        env:
+          ARCH: arm64
+          PACKAGE_NAME: com.vortexia.app
+          DESKTOP_ANDROID: "true"
+          VX_ICON: "1"
+          FRESH: "false"
+        run: |
+          set +e
+          export VERSION=$(tr -d '[:space:]' < chromium.pin)
+          bash "$WORK/vortexia-src/ci/prepare.sh"
+          echo "prepare exit=$?"
+          ls -d "$WORK/chromium/src/out/Default" 2>&1
+
+      - name: Measure before and after gn gen
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          set +e
+          LOG="$WORK/dirty-report.txt"
+          : > "$LOG"
+          OUT="$WORK/chromium/src/out/Default"
+          export PATH="$WORK/chromium/depot_tools:$PATH"
+          {
+            echo "### checkpoint key"
+            echo "used=${{ steps.ckpt.outputs.key }}"
+            echo "carry_over=${{ steps.ckpt.outputs.fallback }}"
+            echo "requested=${{ steps.ckpt.outputs.requested }}"
+            echo "### where the tree lives now"
+            echo "WORK=$WORK"
+            echo "### measurement A: after restore.sh, with the checkpoint's own build.ninja"
+            ls -l "$OUT/build.ninja" "$OUT/.ninja_log" 2>&1
+            echo "build.ninja md5: $(md5sum "$OUT/build.ninja" 2>/dev/null)"
+            echo "ninja_log lines: $(wc -l < "$OUT/.ninja_log" 2>/dev/null)"
+            echo "ninja_log head:"; head -3 "$OUT/.ninja_log" 2>/dev/null
+            echo "path prefix referenced in build.ninja (first 3):"
+            grep -o -m3 -E '/[^ "]*/vx/chromium' "$OUT/build.ninja" 2>/dev/null | head -3
+            echo "occurrences of current WORK path in build.ninja: $(grep -c -F "$WORK" "$OUT/build.ninja" 2>/dev/null)"
+            echo "--- ninja -n $TARGET | wc -l ---"
+            ninja -C "$OUT" -n "$TARGET" 2>/dev/null | wc -l
+            echo "--- ninja -n $TARGET | tail -3 ---"
+            ninja -C "$OUT" -n "$TARGET" 2>&1 | tail -3
+            echo "--- ninja -n -d explain $TARGET | head -40 ---"
+            ninja -C "$OUT" -n -d explain "$TARGET" 2>&1 | head -40
+          } >> "$LOG" 2>&1
+
+          echo "### running gn gen the way the Unpack checkpoint step does" >> "$LOG"
+          if [ -f "$WORK/args.used.gn" ]; then cp -f "$WORK/args.used.gn" "$OUT/args.gn"; fi
+          gn gen "$OUT" >> "$LOG" 2>&1
+          echo "gn gen exit=$?" >> "$LOG"
+
+          {
+            echo "### measurement B: after gn gen"
+            echo "build.ninja md5: $(md5sum "$OUT/build.ninja" 2>/dev/null)"
+            echo "ninja_log lines: $(wc -l < "$OUT/.ninja_log" 2>/dev/null)"
+            echo "occurrences of current WORK path in build.ninja: $(grep -c -F "$WORK" "$OUT/build.ninja" 2>/dev/null)"
+            echo "--- ninja -n $TARGET | wc -l ---"
+            ninja -C "$OUT" -n "$TARGET" 2>/dev/null | wc -l
+            echo "--- ninja -n $TARGET | tail -3 ---"
+            ninja -C "$OUT" -n "$TARGET" 2>&1 | tail -3
+            echo "--- ninja -n -d explain $TARGET | head -40 ---"
+            ninja -C "$OUT" -n -d explain "$TARGET" 2>&1 | head -40
+          } >> "$LOG" 2>&1
+
+          echo "----- report tail -----"
+          tail -60 "$LOG"
+
+      - name: Publish the report
+        if: always()
+        run: |
+          set +e
+          mkdir -p reports
+          if [ -s "$WORK/dirty-report.txt" ]; then cp "$WORK/dirty-report.txt" "reports/dirty-${{ github.run_id }}.txt"; fi
+          if [ ! -s "reports/dirty-${{ github.run_id }}.txt" ]; then echo "no report: the diagnostic stopped before the measurement step" > "reports/dirty-${{ github.run_id }}.txt"; fi
+          git config user.name "vortexia-ci"
+          git config user.email "vortexia-ci@users.noreply.github.com"
+          git add reports
+          git commit -m "ci: dirty-tree diagnostic for run ${{ github.run_id }}" || echo "nothing to commit"
+          git push || echo "push failed"
