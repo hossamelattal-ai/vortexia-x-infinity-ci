@@ -56,9 +56,13 @@ jobs:
           SRC=w/vortexia-src
           mkdir -p out
           javac -Xlint:all -d out \
+            "$SRC/vortexia/sync/Json.java" \
+            "$SRC/vortexia/sync/ExportPayload.java" \
             "$SRC/vortexia/sync/ExportFile.java" \
-            "$SRC/tests/java/com/vortexia/sync/ExportFileRoundTrip.java"
+            "$SRC/tests/java/com/vortexia/sync/ExportFileRoundTrip.java" \
+            "$SRC/tests/java/com/vortexia/sync/ExportPayloadRoundTrip.java"
           java -cp out com.vortexia.sync.ExportFileRoundTrip | tee result.txt
+          java -cp out com.vortexia.sync.ExportPayloadRoundTrip | tee -a result.txt
           {
             echo "### verify-java"
             echo '```'
