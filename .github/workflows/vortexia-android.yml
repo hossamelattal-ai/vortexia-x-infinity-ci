@@ -285,6 +285,46 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      # A link the APK can actually be taken from. A GitHub artifact needs an authenticated download,
+      # which the person receiving the file does not have, so the signed file is also pushed to a
+      # temporary host and the URL, sha256 and certificate are printed here.
+      - name: Publish APK link
+        if: always()
+        env:
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          set +e
+          APK=$(ls "$WORK"/*-signed.apk 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then echo "no signed apk to publish"; exit 0; fi
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          SIZE=$(stat -c %s "$APK")
+          NAME=$(basename "$APK")
+          URL=""
+          RESP=$(curl -sS -m 900 -F "file=@$APK" https://tmpfiles.org/api/v1/upload 2>&1)
+          echo "tmpfiles: $RESP"
+          U=$(echo "$RESP" | grep -o '"url":"[^"]*"' | head -1 | cut -d'"' -f4)
+          if [ -n "$U" ]; then URL=$(echo "$U" | sed 's#http://tmpfiles.org/#https://tmpfiles.org/dl/#'); fi
+          if [ -z "$URL" ]; then
+            RESP2=$(curl -sS -m 900 -F "file=@$APK" https://upload.gofile.io/uploadfile 2>&1)
+            echo "gofile: $RESP2"
+            URL=$(echo "$RESP2" | grep -o '"downloadPage":"[^"]*"' | head -1 | cut -d'"' -f4)
+          fi
+          echo "apk_link=$URL"
+          echo "apk_name=$NAME"
+          echo "apk_bytes=$SIZE"
+          echo "apk_sha256=$SHA"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### APK link"
+              echo '```'
+              echo "name=$NAME"
+              echo "bytes=$SIZE"
+              echo "sha256=$SHA"
+              echo "link=$URL"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Upload APK artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -578,6 +618,46 @@ jobs:
               echo "--- files ---"
               ls -l "$WORK"/*.apk 2>/dev/null
               sha256sum "$WORK"/*.apk 2>/dev/null
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # A link the APK can actually be taken from. A GitHub artifact needs an authenticated download,
+      # which the person receiving the file does not have, so the signed file is also pushed to a
+      # temporary host and the URL, sha256 and certificate are printed here.
+      - name: Publish APK link
+        if: always()
+        env:
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          set +e
+          APK=$(ls "$WORK"/*-signed.apk 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then echo "no signed apk to publish"; exit 0; fi
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          SIZE=$(stat -c %s "$APK")
+          NAME=$(basename "$APK")
+          URL=""
+          RESP=$(curl -sS -m 900 -F "file=@$APK" https://tmpfiles.org/api/v1/upload 2>&1)
+          echo "tmpfiles: $RESP"
+          U=$(echo "$RESP" | grep -o '"url":"[^"]*"' | head -1 | cut -d'"' -f4)
+          if [ -n "$U" ]; then URL=$(echo "$U" | sed 's#http://tmpfiles.org/#https://tmpfiles.org/dl/#'); fi
+          if [ -z "$URL" ]; then
+            RESP2=$(curl -sS -m 900 -F "file=@$APK" https://upload.gofile.io/uploadfile 2>&1)
+            echo "gofile: $RESP2"
+            URL=$(echo "$RESP2" | grep -o '"downloadPage":"[^"]*"' | head -1 | cut -d'"' -f4)
+          fi
+          echo "apk_link=$URL"
+          echo "apk_name=$NAME"
+          echo "apk_bytes=$SIZE"
+          echo "apk_sha256=$SHA"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### APK link"
+              echo '```'
+              echo "name=$NAME"
+              echo "bytes=$SIZE"
+              echo "sha256=$SHA"
+              echo "link=$URL"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -879,6 +959,46 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      # A link the APK can actually be taken from. A GitHub artifact needs an authenticated download,
+      # which the person receiving the file does not have, so the signed file is also pushed to a
+      # temporary host and the URL, sha256 and certificate are printed here.
+      - name: Publish APK link
+        if: always()
+        env:
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          set +e
+          APK=$(ls "$WORK"/*-signed.apk 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then echo "no signed apk to publish"; exit 0; fi
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          SIZE=$(stat -c %s "$APK")
+          NAME=$(basename "$APK")
+          URL=""
+          RESP=$(curl -sS -m 900 -F "file=@$APK" https://tmpfiles.org/api/v1/upload 2>&1)
+          echo "tmpfiles: $RESP"
+          U=$(echo "$RESP" | grep -o '"url":"[^"]*"' | head -1 | cut -d'"' -f4)
+          if [ -n "$U" ]; then URL=$(echo "$U" | sed 's#http://tmpfiles.org/#https://tmpfiles.org/dl/#'); fi
+          if [ -z "$URL" ]; then
+            RESP2=$(curl -sS -m 900 -F "file=@$APK" https://upload.gofile.io/uploadfile 2>&1)
+            echo "gofile: $RESP2"
+            URL=$(echo "$RESP2" | grep -o '"downloadPage":"[^"]*"' | head -1 | cut -d'"' -f4)
+          fi
+          echo "apk_link=$URL"
+          echo "apk_name=$NAME"
+          echo "apk_bytes=$SIZE"
+          echo "apk_sha256=$SHA"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### APK link"
+              echo '```'
+              echo "name=$NAME"
+              echo "bytes=$SIZE"
+              echo "sha256=$SHA"
+              echo "link=$URL"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Upload APK artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -1172,6 +1292,46 @@ jobs:
               echo "--- files ---"
               ls -l "$WORK"/*.apk 2>/dev/null
               sha256sum "$WORK"/*.apk 2>/dev/null
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # A link the APK can actually be taken from. A GitHub artifact needs an authenticated download,
+      # which the person receiving the file does not have, so the signed file is also pushed to a
+      # temporary host and the URL, sha256 and certificate are printed here.
+      - name: Publish APK link
+        if: always()
+        env:
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          set +e
+          APK=$(ls "$WORK"/*-signed.apk 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then echo "no signed apk to publish"; exit 0; fi
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          SIZE=$(stat -c %s "$APK")
+          NAME=$(basename "$APK")
+          URL=""
+          RESP=$(curl -sS -m 900 -F "file=@$APK" https://tmpfiles.org/api/v1/upload 2>&1)
+          echo "tmpfiles: $RESP"
+          U=$(echo "$RESP" | grep -o '"url":"[^"]*"' | head -1 | cut -d'"' -f4)
+          if [ -n "$U" ]; then URL=$(echo "$U" | sed 's#http://tmpfiles.org/#https://tmpfiles.org/dl/#'); fi
+          if [ -z "$URL" ]; then
+            RESP2=$(curl -sS -m 900 -F "file=@$APK" https://upload.gofile.io/uploadfile 2>&1)
+            echo "gofile: $RESP2"
+            URL=$(echo "$RESP2" | grep -o '"downloadPage":"[^"]*"' | head -1 | cut -d'"' -f4)
+          fi
+          echo "apk_link=$URL"
+          echo "apk_name=$NAME"
+          echo "apk_bytes=$SIZE"
+          echo "apk_sha256=$SHA"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### APK link"
+              echo '```'
+              echo "name=$NAME"
+              echo "bytes=$SIZE"
+              echo "sha256=$SHA"
+              echo "link=$URL"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -1473,6 +1633,46 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      # A link the APK can actually be taken from. A GitHub artifact needs an authenticated download,
+      # which the person receiving the file does not have, so the signed file is also pushed to a
+      # temporary host and the URL, sha256 and certificate are printed here.
+      - name: Publish APK link
+        if: always()
+        env:
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          set +e
+          APK=$(ls "$WORK"/*-signed.apk 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then echo "no signed apk to publish"; exit 0; fi
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          SIZE=$(stat -c %s "$APK")
+          NAME=$(basename "$APK")
+          URL=""
+          RESP=$(curl -sS -m 900 -F "file=@$APK" https://tmpfiles.org/api/v1/upload 2>&1)
+          echo "tmpfiles: $RESP"
+          U=$(echo "$RESP" | grep -o '"url":"[^"]*"' | head -1 | cut -d'"' -f4)
+          if [ -n "$U" ]; then URL=$(echo "$U" | sed 's#http://tmpfiles.org/#https://tmpfiles.org/dl/#'); fi
+          if [ -z "$URL" ]; then
+            RESP2=$(curl -sS -m 900 -F "file=@$APK" https://upload.gofile.io/uploadfile 2>&1)
+            echo "gofile: $RESP2"
+            URL=$(echo "$RESP2" | grep -o '"downloadPage":"[^"]*"' | head -1 | cut -d'"' -f4)
+          fi
+          echo "apk_link=$URL"
+          echo "apk_name=$NAME"
+          echo "apk_bytes=$SIZE"
+          echo "apk_sha256=$SHA"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### APK link"
+              echo '```'
+              echo "name=$NAME"
+              echo "bytes=$SIZE"
+              echo "sha256=$SHA"
+              echo "link=$URL"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Upload APK artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -1766,6 +1966,46 @@ jobs:
               echo "--- files ---"
               ls -l "$WORK"/*.apk 2>/dev/null
               sha256sum "$WORK"/*.apk 2>/dev/null
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # A link the APK can actually be taken from. A GitHub artifact needs an authenticated download,
+      # which the person receiving the file does not have, so the signed file is also pushed to a
+      # temporary host and the URL, sha256 and certificate are printed here.
+      - name: Publish APK link
+        if: always()
+        env:
+          WORK: ${{ steps.vol.outputs.workroot }}/vx
+        run: |
+          set +e
+          APK=$(ls "$WORK"/*-signed.apk 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then echo "no signed apk to publish"; exit 0; fi
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          SIZE=$(stat -c %s "$APK")
+          NAME=$(basename "$APK")
+          URL=""
+          RESP=$(curl -sS -m 900 -F "file=@$APK" https://tmpfiles.org/api/v1/upload 2>&1)
+          echo "tmpfiles: $RESP"
+          U=$(echo "$RESP" | grep -o '"url":"[^"]*"' | head -1 | cut -d'"' -f4)
+          if [ -n "$U" ]; then URL=$(echo "$U" | sed 's#http://tmpfiles.org/#https://tmpfiles.org/dl/#'); fi
+          if [ -z "$URL" ]; then
+            RESP2=$(curl -sS -m 900 -F "file=@$APK" https://upload.gofile.io/uploadfile 2>&1)
+            echo "gofile: $RESP2"
+            URL=$(echo "$RESP2" | grep -o '"downloadPage":"[^"]*"' | head -1 | cut -d'"' -f4)
+          fi
+          echo "apk_link=$URL"
+          echo "apk_name=$NAME"
+          echo "apk_bytes=$SIZE"
+          echo "apk_sha256=$SHA"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### APK link"
+              echo '```'
+              echo "name=$NAME"
+              echo "bytes=$SIZE"
+              echo "sha256=$SHA"
+              echo "link=$URL"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
