@@ -201,6 +201,32 @@ jobs:
           EXPECT_KEY: ${{ steps.ckpt.outputs.key }}
         run: |
           bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK"
+          # The checkpoint carries the build.ninja of the stage that saved it, so unpacking it also
+          # restores that stage's GN configuration. A change to args.gn therefore never reached the
+          # build: run 52162114334 kept passing --use-build-server to check_for_missing_direct_deps
+          # after args-android.gn asked for android_static_analysis="on", because the restored
+          # build.ninja was generated before that change. Regenerating here costs seconds and makes
+          # the tree the builder sees match the args the bundle carries.
+          export PATH="$WORK/chromium/depot_tools:$PATH"
+          OUT="$WORK/chromium/src/out/Default"
+          if gn gen "$OUT" >>"$WORK/build.log" 2>&1; then
+            echo "gn gen re-run after unpack: build.ninja matches args.gn"
+          else
+            echo "gn gen after unpack failed; the restored build.ninja stays in place"
+          fi
+          BS=$(grep -c 'use-build-server' "$OUT/build.ninja" 2>/dev/null || true)
+          SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
+          echo "args: $SA"
+          echo "build_server_flags_in_build_ninja=$BS"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### GN after unpack"
+              echo '```'
+              echo "$SA"
+              echo "build_server_flags_in_build_ninja=$BS"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Build
         id: build
@@ -460,6 +486,32 @@ jobs:
           EXPECT_KEY: ${{ steps.ckpt.outputs.key }}
         run: |
           bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK"
+          # The checkpoint carries the build.ninja of the stage that saved it, so unpacking it also
+          # restores that stage's GN configuration. A change to args.gn therefore never reached the
+          # build: run 52162114334 kept passing --use-build-server to check_for_missing_direct_deps
+          # after args-android.gn asked for android_static_analysis="on", because the restored
+          # build.ninja was generated before that change. Regenerating here costs seconds and makes
+          # the tree the builder sees match the args the bundle carries.
+          export PATH="$WORK/chromium/depot_tools:$PATH"
+          OUT="$WORK/chromium/src/out/Default"
+          if gn gen "$OUT" >>"$WORK/build.log" 2>&1; then
+            echo "gn gen re-run after unpack: build.ninja matches args.gn"
+          else
+            echo "gn gen after unpack failed; the restored build.ninja stays in place"
+          fi
+          BS=$(grep -c 'use-build-server' "$OUT/build.ninja" 2>/dev/null || true)
+          SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
+          echo "args: $SA"
+          echo "build_server_flags_in_build_ninja=$BS"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### GN after unpack"
+              echo '```'
+              echo "$SA"
+              echo "build_server_flags_in_build_ninja=$BS"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Build
         id: build
@@ -719,6 +771,32 @@ jobs:
           EXPECT_KEY: ${{ steps.ckpt.outputs.key }}
         run: |
           bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK"
+          # The checkpoint carries the build.ninja of the stage that saved it, so unpacking it also
+          # restores that stage's GN configuration. A change to args.gn therefore never reached the
+          # build: run 52162114334 kept passing --use-build-server to check_for_missing_direct_deps
+          # after args-android.gn asked for android_static_analysis="on", because the restored
+          # build.ninja was generated before that change. Regenerating here costs seconds and makes
+          # the tree the builder sees match the args the bundle carries.
+          export PATH="$WORK/chromium/depot_tools:$PATH"
+          OUT="$WORK/chromium/src/out/Default"
+          if gn gen "$OUT" >>"$WORK/build.log" 2>&1; then
+            echo "gn gen re-run after unpack: build.ninja matches args.gn"
+          else
+            echo "gn gen after unpack failed; the restored build.ninja stays in place"
+          fi
+          BS=$(grep -c 'use-build-server' "$OUT/build.ninja" 2>/dev/null || true)
+          SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
+          echo "args: $SA"
+          echo "build_server_flags_in_build_ninja=$BS"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### GN after unpack"
+              echo '```'
+              echo "$SA"
+              echo "build_server_flags_in_build_ninja=$BS"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Build
         id: build
@@ -978,6 +1056,32 @@ jobs:
           EXPECT_KEY: ${{ steps.ckpt.outputs.key }}
         run: |
           bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK"
+          # The checkpoint carries the build.ninja of the stage that saved it, so unpacking it also
+          # restores that stage's GN configuration. A change to args.gn therefore never reached the
+          # build: run 52162114334 kept passing --use-build-server to check_for_missing_direct_deps
+          # after args-android.gn asked for android_static_analysis="on", because the restored
+          # build.ninja was generated before that change. Regenerating here costs seconds and makes
+          # the tree the builder sees match the args the bundle carries.
+          export PATH="$WORK/chromium/depot_tools:$PATH"
+          OUT="$WORK/chromium/src/out/Default"
+          if gn gen "$OUT" >>"$WORK/build.log" 2>&1; then
+            echo "gn gen re-run after unpack: build.ninja matches args.gn"
+          else
+            echo "gn gen after unpack failed; the restored build.ninja stays in place"
+          fi
+          BS=$(grep -c 'use-build-server' "$OUT/build.ninja" 2>/dev/null || true)
+          SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
+          echo "args: $SA"
+          echo "build_server_flags_in_build_ninja=$BS"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### GN after unpack"
+              echo '```'
+              echo "$SA"
+              echo "build_server_flags_in_build_ninja=$BS"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Build
         id: build
@@ -1237,6 +1341,32 @@ jobs:
           EXPECT_KEY: ${{ steps.ckpt.outputs.key }}
         run: |
           bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK"
+          # The checkpoint carries the build.ninja of the stage that saved it, so unpacking it also
+          # restores that stage's GN configuration. A change to args.gn therefore never reached the
+          # build: run 52162114334 kept passing --use-build-server to check_for_missing_direct_deps
+          # after args-android.gn asked for android_static_analysis="on", because the restored
+          # build.ninja was generated before that change. Regenerating here costs seconds and makes
+          # the tree the builder sees match the args the bundle carries.
+          export PATH="$WORK/chromium/depot_tools:$PATH"
+          OUT="$WORK/chromium/src/out/Default"
+          if gn gen "$OUT" >>"$WORK/build.log" 2>&1; then
+            echo "gn gen re-run after unpack: build.ninja matches args.gn"
+          else
+            echo "gn gen after unpack failed; the restored build.ninja stays in place"
+          fi
+          BS=$(grep -c 'use-build-server' "$OUT/build.ninja" 2>/dev/null || true)
+          SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
+          echo "args: $SA"
+          echo "build_server_flags_in_build_ninja=$BS"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### GN after unpack"
+              echo '```'
+              echo "$SA"
+              echo "build_server_flags_in_build_ninja=$BS"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Build
         id: build
@@ -1496,6 +1626,32 @@ jobs:
           EXPECT_KEY: ${{ steps.ckpt.outputs.key }}
         run: |
           bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK"
+          # The checkpoint carries the build.ninja of the stage that saved it, so unpacking it also
+          # restores that stage's GN configuration. A change to args.gn therefore never reached the
+          # build: run 52162114334 kept passing --use-build-server to check_for_missing_direct_deps
+          # after args-android.gn asked for android_static_analysis="on", because the restored
+          # build.ninja was generated before that change. Regenerating here costs seconds and makes
+          # the tree the builder sees match the args the bundle carries.
+          export PATH="$WORK/chromium/depot_tools:$PATH"
+          OUT="$WORK/chromium/src/out/Default"
+          if gn gen "$OUT" >>"$WORK/build.log" 2>&1; then
+            echo "gn gen re-run after unpack: build.ninja matches args.gn"
+          else
+            echo "gn gen after unpack failed; the restored build.ninja stays in place"
+          fi
+          BS=$(grep -c 'use-build-server' "$OUT/build.ninja" 2>/dev/null || true)
+          SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
+          echo "args: $SA"
+          echo "build_server_flags_in_build_ninja=$BS"
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "### GN after unpack"
+              echo '```'
+              echo "$SA"
+              echo "build_server_flags_in_build_ninja=$BS"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Build
         id: build
