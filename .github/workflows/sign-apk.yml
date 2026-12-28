@@ -127,6 +127,30 @@ jobs:
           echo "----- report tail -----"
           tail -70 "$LOG"
 
+      - name: Icon evidence
+        run: |
+          set +e
+          LOG=work/icon-report.txt
+          : > "$LOG"
+          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          BT=$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sed 's:/*$::' | sort -V | tail -1)
+          OUT=work/VORTEXIA-X-INFINITY-1.0-signed.apk
+          {
+            echo "### icon evidence"
+            echo "--- aapt2 dump badging: package/icon/label lines ---"
+            "$BT/aapt2" dump badging "$OUT" 2>/dev/null | grep -E "^package:|^application-icon|^application:|^application-label:|^launchable-activity"
+            echo "--- icon entries listed in the APK ---"
+            unzip -l "$OUT" | awk '{print $1" "$4}' | grep -Ei 'mipmap|ic_launcher' | head -25
+            echo "--- sha256 of icon entries extracted from the APK ---"
+            rm -rf work/ic && mkdir -p work/ic
+            unzip -o -q "$OUT" 'res/mipmap-*/*' 'res/drawable*/ic_launcher*' -d work/ic >/dev/null 2>&1
+            find work/ic -type f | sort | while read -r f; do sha256sum "$f"; done
+            echo "--- sha256 of the VORTEXIA icon overlay sources ---"
+            find work/vortexia-src/icon_overlay -type f | sort | while read -r f; do sha256sum "$f"; done
+          } | tee -a "$GITHUB_STEP_SUMMARY" >> "$LOG"
+          cp "$LOG" "reports/icons-${{ inputs.run_id }}.txt"
+          tail -40 "$LOG"
+
       - name: Upload the signed APK
         if: always()
         uses: actions/upload-artifact@v4
