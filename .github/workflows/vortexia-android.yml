@@ -252,11 +252,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vortexia-apk-${{ github.run_id }}-s1
-          # Signed files only: an unsigned APK in out/Default/apks cannot be installed over a
-          # previous VORTEXIA build, so publishing it would only create a file that looks shippable
-          # and is not. When signing failed, the summary says so and the next stage publishes again.
+          # Everything the stage produced, signed or not: a file that exists must not be lost because
+          # a later step failed. The signed file is named -signed.apk and the summary prints the
+          # certificate fingerprint, so which file is shippable is never a guess. This step is
+          # always(), so it uploads whatever is on disk even when the build exited non-zero.
           path: |
             ${{ steps.vol.outputs.workroot }}/vx/*-signed.apk
+            ${{ steps.vol.outputs.workroot }}/vx/*-debug-signed.apk
+            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
           if-no-files-found: ignore
           retention-days: 7
 
@@ -508,11 +511,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vortexia-apk-${{ github.run_id }}-s2
-          # Signed files only: an unsigned APK in out/Default/apks cannot be installed over a
-          # previous VORTEXIA build, so publishing it would only create a file that looks shippable
-          # and is not. When signing failed, the summary says so and the next stage publishes again.
+          # Everything the stage produced, signed or not: a file that exists must not be lost because
+          # a later step failed. The signed file is named -signed.apk and the summary prints the
+          # certificate fingerprint, so which file is shippable is never a guess. This step is
+          # always(), so it uploads whatever is on disk even when the build exited non-zero.
           path: |
             ${{ steps.vol.outputs.workroot }}/vx/*-signed.apk
+            ${{ steps.vol.outputs.workroot }}/vx/*-debug-signed.apk
+            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
           if-no-files-found: ignore
           retention-days: 7
 
@@ -764,11 +770,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vortexia-apk-${{ github.run_id }}-s3
-          # Signed files only: an unsigned APK in out/Default/apks cannot be installed over a
-          # previous VORTEXIA build, so publishing it would only create a file that looks shippable
-          # and is not. When signing failed, the summary says so and the next stage publishes again.
+          # Everything the stage produced, signed or not: a file that exists must not be lost because
+          # a later step failed. The signed file is named -signed.apk and the summary prints the
+          # certificate fingerprint, so which file is shippable is never a guess. This step is
+          # always(), so it uploads whatever is on disk even when the build exited non-zero.
           path: |
             ${{ steps.vol.outputs.workroot }}/vx/*-signed.apk
+            ${{ steps.vol.outputs.workroot }}/vx/*-debug-signed.apk
+            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
           if-no-files-found: ignore
           retention-days: 7
 
@@ -1020,11 +1029,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vortexia-apk-${{ github.run_id }}-s4
-          # Signed files only: an unsigned APK in out/Default/apks cannot be installed over a
-          # previous VORTEXIA build, so publishing it would only create a file that looks shippable
-          # and is not. When signing failed, the summary says so and the next stage publishes again.
+          # Everything the stage produced, signed or not: a file that exists must not be lost because
+          # a later step failed. The signed file is named -signed.apk and the summary prints the
+          # certificate fingerprint, so which file is shippable is never a guess. This step is
+          # always(), so it uploads whatever is on disk even when the build exited non-zero.
           path: |
             ${{ steps.vol.outputs.workroot }}/vx/*-signed.apk
+            ${{ steps.vol.outputs.workroot }}/vx/*-debug-signed.apk
+            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
           if-no-files-found: ignore
           retention-days: 7
 
@@ -1276,11 +1288,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vortexia-apk-${{ github.run_id }}-s5
-          # Signed files only: an unsigned APK in out/Default/apks cannot be installed over a
-          # previous VORTEXIA build, so publishing it would only create a file that looks shippable
-          # and is not. When signing failed, the summary says so and the next stage publishes again.
+          # Everything the stage produced, signed or not: a file that exists must not be lost because
+          # a later step failed. The signed file is named -signed.apk and the summary prints the
+          # certificate fingerprint, so which file is shippable is never a guess. This step is
+          # always(), so it uploads whatever is on disk even when the build exited non-zero.
           path: |
             ${{ steps.vol.outputs.workroot }}/vx/*-signed.apk
+            ${{ steps.vol.outputs.workroot }}/vx/*-debug-signed.apk
+            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
           if-no-files-found: ignore
           retention-days: 7
 
@@ -1532,11 +1547,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vortexia-apk-${{ github.run_id }}-s6
-          # Signed files only: an unsigned APK in out/Default/apks cannot be installed over a
-          # previous VORTEXIA build, so publishing it would only create a file that looks shippable
-          # and is not. When signing failed, the summary says so and the next stage publishes again.
+          # Everything the stage produced, signed or not: a file that exists must not be lost because
+          # a later step failed. The signed file is named -signed.apk and the summary prints the
+          # certificate fingerprint, so which file is shippable is never a guess. This step is
+          # always(), so it uploads whatever is on disk even when the build exited non-zero.
           path: |
             ${{ steps.vol.outputs.workroot }}/vx/*-signed.apk
+            ${{ steps.vol.outputs.workroot }}/vx/*-debug-signed.apk
+            ${{ steps.vol.outputs.workroot }}/vx/chromium/src/out/Default/apks/*.apk
           if-no-files-found: ignore
           retention-days: 7
 
