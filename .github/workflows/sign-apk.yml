@@ -29,25 +29,24 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Download the artifact
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RUN_ID: ${{ inputs.run_id }}
-          ART: ${{ inputs.artifact_name }}
         run: |
+          set +e
           mkdir -p dl work reports
-          gh run download "$RUN_ID" -n "$ART" -D dl
+          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh run download "${{ inputs.run_id }}" -n "${{ inputs.artifact_name }}" -D dl
+          echo "download exit=$?"
           find dl -name "*.apk" -printf "%s %p\n"
 
       - name: Unseal the source bundle for the key
-        env:
-          VORTEXIA_SRC_KEY: ${{ secrets.VORTEXIA_SRC_KEY }}
         run: |
+          set +e
           command -v zstd >/dev/null || sudo apt-get install -y zstd
           bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$PWD/work"
+          echo "unseal exit=$?"
           ls -l work/vortexia-src/keys/
 
       - name: Align, sign, verify
         run: |
+          set +e
           set -uo pipefail
           LOG=work/sign-report.txt
           : > "$LOG"
@@ -55,38 +54,32 @@ jobs:
           rc_run() { echo "\$ $*" >>"$LOG"; "$@" >>"$LOG" 2>&1; local rc=$?; echo "exit=$rc" >>"$LOG"; return $rc; }
 
           say "=== environment ==="
+          say "shell=$BASH_VERSION"
           say "ANDROID_HOME=${ANDROID_HOME:-<unset>} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-<unset>}"
           SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}
           say "SDK=$SDK"
-          ls -d "$SDK" >>"$LOG" 2>&1
           ls "$SDK" >>"$LOG" 2>&1
-          ls "$SDK/build-tools" >>"$LOG" 2>&1
-
-          ZIPALIGN=$(find "$SDK" /usr/local/lib/android /opt/android-sdk /usr/lib/android-sdk -maxdepth 4 -type f -name zipalign 2>/dev/null | sort -V | tail -1)
-          APKSIGNER=$(find "$SDK" /usr/local/lib/android /opt/android-sdk /usr/lib/android-sdk -maxdepth 4 -type f -name apksigner 2>/dev/null | sort -V | tail -1)
-          AAPT2=$(find "$SDK" /usr/local/lib/android /opt/android-sdk /usr/lib/android-sdk -maxdepth 4 -type f -name aapt2 2>/dev/null | sort -V | tail -1)
-          say "zipalign=$ZIPALIGN"
-          say "apksigner=$APKSIGNER"
-          say "aapt2=$AAPT2"
-          if [ -z "$ZIPALIGN" ] || [ -z "$APKSIGNER" ]; then
-            say "BUILD-TOOLS NOT FOUND"
-            find / -maxdepth 6 -type f -name apksigner 2>/dev/null | head -5 >>"$LOG"
-            cp "$LOG" "reports/sign-${{ inputs.run_id }}.txt"
-            exit 0
-          fi
-          "$ZIPALIGN" -h >>"$LOG" 2>&1 || true
+          BT=$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sed 's:/*$::' | sort -V | tail -1)
+          say "build-tools=$BT"
+          ZIPALIGN="$BT/zipalign"
+          APKSIGNER="$BT/apksigner"
+          AAPT2="$BT/aapt2"
+          for b in "$ZIPALIGN" "$APKSIGNER" "$AAPT2"; do
+            if [ -x "$b" ]; then say "found $b"; else say "MISSING $b"; fi
+          done
+          "$ZIPALIGN" -h >>"$LOG" 2>&1
 
           say "=== input ==="
-          APK=$(find dl -name "*.apk" | head -1)
+          APK=$(find dl -name "*.apk" -print -quit 2>/dev/null)
           say "apk=$APK"
-          stat -c "input_bytes=%s" "$APK" | tee -a "$LOG"
+          stat -c "input_bytes=%s" "$APK" >>"$LOG" 2>&1
           KS=work/vortexia-src/keys/vx-browser.jks
           PASSFILE=work/vortexia-src/keys/keystore.pass
           OUT=work/VORTEXIA-X-INFINITY-1.0-signed.apk
           ALIGNED=work/aligned.apk
           say "=== key ==="
           ls -l work/vortexia-src/keys/ >>"$LOG" 2>&1
-          keytool -list -v -keystore "$KS" -storepass:file "$PASSFILE" >>"$LOG" 2>&1 || say "keytool check FAILED"
+          rc_run keytool -list -v -keystore "$KS" -storepass:file "$PASSFILE" || say "keytool check FAILED"
 
           say "=== align ==="
           if ! rc_run "$ZIPALIGN" -P 16 -f -p 4 "$APK" "$ALIGNED"; then
@@ -101,19 +94,18 @@ jobs:
 
           say "=== result ==="
           if [ -s "$OUT" ]; then
-            stat -c "signed_bytes=%s" "$OUT" | tee -a "$LOG"
-            sha256sum "$OUT" | tee -a "$LOG"
+            stat -c "signed_bytes=%s" "$OUT" >>"$LOG" 2>&1
+            sha256sum "$OUT" >>"$LOG" 2>&1
             say "--- apksigner verify --print-certs ---"
             "$APKSIGNER" verify --print-certs "$OUT" >>"$LOG" 2>&1 || say "apksigner verify FAILED"
             say "--- zipalign -c -P 16 ---"
-            "$ZIPALIGN" -c -P 16 -v 4 "$OUT" 2>&1 | tail -3 >>"$LOG" || true
+            "$ZIPALIGN" -c -P 16 -v 4 "$OUT" 2>&1 | tail -3 >>"$LOG"
             say "--- label ---"
-            if [ -n "$AAPT2" ]; then
-              "$AAPT2" dump badging "$OUT" 2>&1 | grep -E "^package:|application-label:'" | head -4 >>"$LOG" || true
-            fi
+            "$AAPT2" dump badging "$OUT" 2>&1 | grep -E "^package:|application-label:'" | head -4 >>"$LOG"
           else
             say "NO SIGNED OUTPUT"
           fi
+          say "=== SCRIPT END ==="
           cp "$LOG" "reports/sign-${{ inputs.run_id }}.txt"
           echo "----- report tail -----"
           tail -70 "$LOG"
@@ -129,7 +121,7 @@ jobs:
       - name: Publish the report to the repository
         if: always()
         run: |
-          set -uo pipefail
+          set +e
           mkdir -p reports
           if [ ! -s "reports/sign-${{ inputs.run_id }}.txt" ] && [ -s work/sign-report.txt ]; then
             cp work/sign-report.txt "reports/sign-${{ inputs.run_id }}.txt"
