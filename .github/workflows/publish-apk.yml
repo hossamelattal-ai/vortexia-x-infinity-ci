@@ -81,10 +81,10 @@ jobs:
           SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
           BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)
           cp "$APK" slim.apk
-          unzip -l slim.apk | awk "{print $4}" | grep -E "^lib/" | cut -d/ -f2 | sort -u
+          unzip -l slim.apk | awk '{print $4}' | grep -E "^lib/" | cut -d/ -f2 | sort -u
           zip -d slim.apk "lib/x86/*" "lib/x86_64/*" "lib/armeabi-v7a/*" >/dev/null || true
           echo "--- libs left ---"
-          unzip -l slim.apk | awk "{print $4}" | grep -E "^lib/" | cut -d/ -f2 | sort -u
+          unzip -l slim.apk | awk '{print $4}' | grep -E "^lib/" | cut -d/ -f2 | sort -u
           if "$BT/zipalign" -h 2>&1 | grep -q -- "-P"; then
             "$BT/zipalign" -f -p 4 -P 16 slim.apk slim-aligned.apk
             ALIGN="$("$BT/zipalign" -c -p 4 -P 16 slim-aligned.apk && echo ok || echo bad)"
