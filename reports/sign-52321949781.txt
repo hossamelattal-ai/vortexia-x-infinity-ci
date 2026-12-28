@@ -1,7 +1,7 @@
 === environment ===
+shell=5.2.21(1)-release
 ANDROID_HOME=/usr/local/lib/android/sdk ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
 SDK=/usr/local/lib/android/sdk
-/usr/local/lib/android/sdk
 build-tools
 cmake
 cmdline-tools
@@ -11,9 +11,112 @@ ndk
 packages-list.txt
 platform-tools
 platforms
-34.0.0
-35.0.0
-35.0.1
-36.0.0
-36.1.0
-37.0.0
+build-tools=/usr/local/lib/android/sdk/build-tools/37.0.0
+found /usr/local/lib/android/sdk/build-tools/37.0.0/zipalign
+found /usr/local/lib/android/sdk/build-tools/37.0.0/apksigner
+found /usr/local/lib/android/sdk/build-tools/37.0.0/aapt2
+/usr/local/lib/android/sdk/build-tools/37.0.0/zipalign: invalid option -- 'h'
+ERROR: unknown flag -?
+Zip alignment utility
+Copyright (C) 2009 The Android Open Source Project
+
+Usage: zipalign [-f] [-p] [-P <pagesize_kb>] [-v] [-z] <align> infile.zip outfile.zip
+       zipalign -c [-p] [-P <pagesize_kb>] [-v] <align> infile.zip
+
+  <align>: alignment in bytes, e.g. '4' provides 32-bit alignment
+  -c: check alignment only (does not modify file)
+  -f: overwrite existing outfile.zip
+  -p: 4kb page-align uncompressed .so files
+  -v: verbose output
+  -z: recompress using Zopfli
+  -P <pagesize_kb>: Align uncompressed .so files to the specified
+                    page size. Valid values for <pagesize_kb> are 4, 16
+                    and 64. '-P' cannot be used in combination with '-p'.
+=== input ===
+apk=dl/chromium/src/out/Default/apks/ChromePublic.apk
+input_bytes=421794748
+=== key ===
+total 12
+-rwxr-xr-x 1 runner runner   20 Dec 26 16:52 keystore.pass
+-rwxr-xr-x 1 runner runner 4318 Dec 26 16:52 vx-browser.jks
+$ keytool -list -v -keystore work/vortexia-src/keys/vx-browser.jks -storepass:file work/vortexia-src/keys/keystore.pass
+Keystore type: PKCS12
+Keystore provider: SUN
+
+Your keystore contains 1 entry
+
+Alias name: vxbrowser
+Creation date: Dec 24, 2026
+Entry type: PrivateKeyEntry
+Certificate chain length: 1
+Certificate[1]:
+Owner: CN=VORTEXIA X INFINITY, O=Vortexia, C=KW
+Issuer: CN=VORTEXIA X INFINITY, O=Vortexia, C=KW
+Serial number: 11df69d8
+Valid from: Thu Dec 24 14:01:29 UTC 2026 until: Mon May 11 14:01:29 UTC 2054
+Certificate fingerprints:
+	 SHA1: 51:A2:FD:91:F6:BA:60:0D:3D:08:A4:09:71:69:38:C7:C8:48:17:14
+	 SHA256: AB:63:3D:1C:70:B2:B1:99:20:A2:C2:60:D0:A3:70:C0:6E:1F:4A:4C:B7:41:33:5D:FA:CE:E1:B2:CD:9F:16:D7
+Signature algorithm name: SHA384withRSA
+Subject Public Key Algorithm: 4096-bit RSA key
+Version: 3
+
+Extensions: 
+
+#1: ObjectId: 2.5.29.14 Criticality=false
+SubjectKeyIdentifier [
+KeyIdentifier [
+0000: D1 3F 70 3E 73 49 A8 C4   F7 FF E1 2D 7A 94 3C 5D  .?p>sI.....-z.<]
+0010: AC 6A B5 69                                        .j.i
+]
+]
+
+
+
+*******************************************
+*******************************************
+
+
+exit=0
+=== align ===
+$ /usr/local/lib/android/sdk/build-tools/37.0.0/zipalign -P 16 -f -p 4 dl/chromium/src/out/Default/apks/ChromePublic.apk work/aligned.apk
+ERROR: Invalid options: '-P <pagesize_kb>' and '-p'cannot be used in combination.
+Zip alignment utility
+Copyright (C) 2009 The Android Open Source Project
+
+Usage: zipalign [-f] [-p] [-P <pagesize_kb>] [-v] [-z] <align> infile.zip outfile.zip
+       zipalign -c [-p] [-P <pagesize_kb>] [-v] <align> infile.zip
+
+  <align>: alignment in bytes, e.g. '4' provides 32-bit alignment
+  -c: check alignment only (does not modify file)
+  -f: overwrite existing outfile.zip
+  -p: 4kb page-align uncompressed .so files
+  -v: verbose output
+  -z: recompress using Zopfli
+  -P <pagesize_kb>: Align uncompressed .so files to the specified
+                    page size. Valid values for <pagesize_kb> are 4, 16
+                    and 64. '-P' cannot be used in combination with '-p'.
+exit=2
+zipalign -P 16 failed; retrying with 4-byte alignment only
+$ /usr/local/lib/android/sdk/build-tools/37.0.0/zipalign -f -p 4 dl/chromium/src/out/Default/apks/ChromePublic.apk work/aligned.apk
+exit=0
+aligned_bytes=421790652
+=== sign ===
+$ /usr/local/lib/android/sdk/build-tools/37.0.0/apksigner sign --ks work/vortexia-src/keys/vx-browser.jks --ks-pass file:work/vortexia-src/keys/keystore.pass --ks-key-alias vxbrowser --out work/VORTEXIA-X-INFINITY-1.0-signed.apk work/aligned.apk
+exit=0
+=== result ===
+signed_bytes=422139787
+0d4c97f3e6694c2b01ff57c74b8645dfd3c641d2597a9c2334e9756705e9376b  work/VORTEXIA-X-INFINITY-1.0-signed.apk
+--- apksigner verify --print-certs ---
+V3.0 Signer: certificate DN: CN=VORTEXIA X INFINITY, O=Vortexia, C=KW
+V3.0 Signer: certificate SHA-256 digest: ab633d1c70b2b19920a2c260d0a370c06e1f4a4cb741335dfacee1b2cd9f16d7
+V3.0 Signer: certificate SHA-1 digest: 51a2fd91f6ba600d3d08a409716938c7c8481714
+V3.0 Signer: certificate MD5 digest: 38951aaffcfdc89d05d6110911857932
+--- zipalign -c -P 16 ---
+421715162 META-INF/VXBROWSE.RSA (OK - compressed)
+421717073 META-INF/MANIFEST.MF (OK - compressed)
+Verification successful
+--- label ---
+package: name='com.vortexia.app' versionCode='815411374' versionName='159.0.8154.113' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+application-label:'VORTEXIA X INFINITY'
+=== SCRIPT END ===
