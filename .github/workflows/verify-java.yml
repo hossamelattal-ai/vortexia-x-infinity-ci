@@ -1,0 +1,67 @@
+name: verify-java
+
+# Compiles and runs the parts of the layer that are plain Java (no Android, no Chromium) on a bare
+# JDK. Right now that is the portable export file: seal, open, wrong passphrase, edited payload,
+# edited header, file round trip. It exists so the export format is proven by execution, not by
+# reading the code, and it costs about a minute.
+#
+# layer-extra.b64 carries the newest layer files as base64 of an openssl-encrypted tar (same
+# passphrase as the main bundle). It is a text file so it can be added from a browser; it is
+# decrypted on the runner with VORTEXIA_SRC_KEY and unpacked over the unsealed tree before compiling.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "layer-extra.b64"
+      - "vortexia-src.tar.gz.enc"
+      - ".github/workflows/verify-java.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  export-file:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unseal the source
+        env:
+          VORTEXIA_SRC_KEY: ${{ secrets.VORTEXIA_SRC_KEY }}
+        run: |
+          bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$PWD/w"
+
+      - name: Apply the layer delta
+        env:
+          VORTEXIA_SRC_KEY: ${{ secrets.VORTEXIA_SRC_KEY }}
+        run: |
+          set -euo pipefail
+          base64 -d layer-extra.b64 > layer-extra.tar.gz.enc
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 \
+            -pass env:VORTEXIA_SRC_KEY -in layer-extra.tar.gz.enc -out layer-extra.tar.gz
+          tar -xzf layer-extra.tar.gz -C w/vortexia-src
+          echo "delta files:"; find w/vortexia-src/vortexia/sync w/vortexia-src/tests/java -name '*.java' -newer layer-extra.b64 2>/dev/null | head -10 || true
+          ls -l w/vortexia-src/vortexia/sync/ExportFile.java w/vortexia-src/tests/java/com/vortexia/sync/ExportFileRoundTrip.java
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Compile and run the export-file checks
+        run: |
+          set -euo pipefail
+          SRC=w/vortexia-src
+          mkdir -p out
+          javac -Xlint:all -d out \
+            "$SRC/vortexia/sync/ExportFile.java" \
+            "$SRC/tests/java/com/vortexia/sync/ExportFileRoundTrip.java"
+          java -cp out com.vortexia.sync.ExportFileRoundTrip | tee result.txt
+          {
+            echo "### verify-java"
+            echo '```'
+            cat result.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
