@@ -147,6 +147,17 @@ jobs:
         run: |
           command -v zstd >/dev/null || sudo apt-get install -y zstd
           bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$WORK"
+          # Newer layer files (and the launcher icon) travel as layer-extra.b64: base64 of a tar
+          # encrypted with the same passphrase, applied over the unsealed tree before prepare runs.
+          if [ -f layer-extra.b64 ]; then
+            base64 -d layer-extra.b64 > "$RUNNER_TEMP/layer-extra.tar.gz.enc"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:VORTEXIA_SRC_KEY \
+              -in "$RUNNER_TEMP/layer-extra.tar.gz.enc" -out "$RUNNER_TEMP/layer-extra.tar.gz"
+            tar -xzf "$RUNNER_TEMP/layer-extra.tar.gz" -C "$WORK/vortexia-src"
+            echo "layer delta applied: $(tar -tzf "$RUNNER_TEMP/layer-extra.tar.gz" | wc -l) entries"
+          else
+            echo "no layer-extra.b64 in the repo; building the unsealed bundle as it is"
+          fi
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
 
@@ -487,6 +498,17 @@ jobs:
         run: |
           command -v zstd >/dev/null || sudo apt-get install -y zstd
           bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$WORK"
+          # Newer layer files (and the launcher icon) travel as layer-extra.b64: base64 of a tar
+          # encrypted with the same passphrase, applied over the unsealed tree before prepare runs.
+          if [ -f layer-extra.b64 ]; then
+            base64 -d layer-extra.b64 > "$RUNNER_TEMP/layer-extra.tar.gz.enc"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:VORTEXIA_SRC_KEY \
+              -in "$RUNNER_TEMP/layer-extra.tar.gz.enc" -out "$RUNNER_TEMP/layer-extra.tar.gz"
+            tar -xzf "$RUNNER_TEMP/layer-extra.tar.gz" -C "$WORK/vortexia-src"
+            echo "layer delta applied: $(tar -tzf "$RUNNER_TEMP/layer-extra.tar.gz" | wc -l) entries"
+          else
+            echo "no layer-extra.b64 in the repo; building the unsealed bundle as it is"
+          fi
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
 
@@ -824,6 +846,17 @@ jobs:
         run: |
           command -v zstd >/dev/null || sudo apt-get install -y zstd
           bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$WORK"
+          # Newer layer files (and the launcher icon) travel as layer-extra.b64: base64 of a tar
+          # encrypted with the same passphrase, applied over the unsealed tree before prepare runs.
+          if [ -f layer-extra.b64 ]; then
+            base64 -d layer-extra.b64 > "$RUNNER_TEMP/layer-extra.tar.gz.enc"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:VORTEXIA_SRC_KEY \
+              -in "$RUNNER_TEMP/layer-extra.tar.gz.enc" -out "$RUNNER_TEMP/layer-extra.tar.gz"
+            tar -xzf "$RUNNER_TEMP/layer-extra.tar.gz" -C "$WORK/vortexia-src"
+            echo "layer delta applied: $(tar -tzf "$RUNNER_TEMP/layer-extra.tar.gz" | wc -l) entries"
+          else
+            echo "no layer-extra.b64 in the repo; building the unsealed bundle as it is"
+          fi
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
 
@@ -1161,6 +1194,17 @@ jobs:
         run: |
           command -v zstd >/dev/null || sudo apt-get install -y zstd
           bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$WORK"
+          # Newer layer files (and the launcher icon) travel as layer-extra.b64: base64 of a tar
+          # encrypted with the same passphrase, applied over the unsealed tree before prepare runs.
+          if [ -f layer-extra.b64 ]; then
+            base64 -d layer-extra.b64 > "$RUNNER_TEMP/layer-extra.tar.gz.enc"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:VORTEXIA_SRC_KEY \
+              -in "$RUNNER_TEMP/layer-extra.tar.gz.enc" -out "$RUNNER_TEMP/layer-extra.tar.gz"
+            tar -xzf "$RUNNER_TEMP/layer-extra.tar.gz" -C "$WORK/vortexia-src"
+            echo "layer delta applied: $(tar -tzf "$RUNNER_TEMP/layer-extra.tar.gz" | wc -l) entries"
+          else
+            echo "no layer-extra.b64 in the repo; building the unsealed bundle as it is"
+          fi
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
 
@@ -1498,6 +1542,17 @@ jobs:
         run: |
           command -v zstd >/dev/null || sudo apt-get install -y zstd
           bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$WORK"
+          # Newer layer files (and the launcher icon) travel as layer-extra.b64: base64 of a tar
+          # encrypted with the same passphrase, applied over the unsealed tree before prepare runs.
+          if [ -f layer-extra.b64 ]; then
+            base64 -d layer-extra.b64 > "$RUNNER_TEMP/layer-extra.tar.gz.enc"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:VORTEXIA_SRC_KEY \
+              -in "$RUNNER_TEMP/layer-extra.tar.gz.enc" -out "$RUNNER_TEMP/layer-extra.tar.gz"
+            tar -xzf "$RUNNER_TEMP/layer-extra.tar.gz" -C "$WORK/vortexia-src"
+            echo "layer delta applied: $(tar -tzf "$RUNNER_TEMP/layer-extra.tar.gz" | wc -l) entries"
+          else
+            echo "no layer-extra.b64 in the repo; building the unsealed bundle as it is"
+          fi
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
 
@@ -1835,6 +1890,17 @@ jobs:
         run: |
           command -v zstd >/dev/null || sudo apt-get install -y zstd
           bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$WORK"
+          # Newer layer files (and the launcher icon) travel as layer-extra.b64: base64 of a tar
+          # encrypted with the same passphrase, applied over the unsealed tree before prepare runs.
+          if [ -f layer-extra.b64 ]; then
+            base64 -d layer-extra.b64 > "$RUNNER_TEMP/layer-extra.tar.gz.enc"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:VORTEXIA_SRC_KEY \
+              -in "$RUNNER_TEMP/layer-extra.tar.gz.enc" -out "$RUNNER_TEMP/layer-extra.tar.gz"
+            tar -xzf "$RUNNER_TEMP/layer-extra.tar.gz" -C "$WORK/vortexia-src"
+            echo "layer delta applied: $(tar -tzf "$RUNNER_TEMP/layer-extra.tar.gz" | wc -l) entries"
+          else
+            echo "no layer-extra.b64 in the repo; building the unsealed bundle as it is"
+          fi
           # The passphrase is not needed past this point and must not reach the build.
           unset VORTEXIA_SRC_KEY
 
