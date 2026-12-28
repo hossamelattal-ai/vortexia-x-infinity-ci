@@ -107,6 +107,21 @@ jobs:
           else
             say "NO SIGNED OUTPUT"
           fi
+          say "=== elf alignment ==="
+          NDK=$(ls -d "$SDK"/ndk/*/ 2>/dev/null | sed 's:/*$::' | sort -V | tail -1)
+          say "ndk=$NDK"
+          READELF="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          say "readelf=$READELF"
+          if [ -x "$READELF" ] && [ -s "$OUT" ]; then
+            rm -rf work/elf && mkdir -p work/elf
+            unzip -o -q "$OUT" 'lib/*/*.so' -d work/elf >>"$LOG" 2>&1
+            find work/elf -name '*.so' | head -20 | while read -r so; do
+              echo "--- $so ---" >>"$LOG"
+              "$READELF" -Wl "$so" 2>/dev/null | grep -E 'LOAD|GNU_RELRO' >>"$LOG"
+            done
+          else
+            say "readelf NOT available"
+          fi
           say "=== SCRIPT END ==="
           cp "$LOG" "reports/sign-${{ inputs.run_id }}.txt"
           echo "----- report tail -----"
