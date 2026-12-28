@@ -1,0 +1,80 @@
+name: sign-apk
+
+# Signs an already-built APK artifact with the VORTEXIA key that travels inside the encrypted source
+# bundle (keys/vx-browser.jks, alias vxbrowser). That key belongs to VORTEXIA only; the StreamBox
+# IPTV key is never used here. The job re-aligns the package to 16 KB pages, signs it, verifies the
+# signature, and prints the certificate, the hash and the size. It builds nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run id that holds the APK artifact"
+        required: true
+      artifact_name:
+        description: "Artifact name"
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  sign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ inputs.run_id }}
+          ART: ${{ inputs.artifact_name }}
+        run: |
+          mkdir -p dl work
+          gh run download "$RUN_ID" -n "$ART" -D dl
+          find dl -name "*.apk" -printf "%s %p\n"
+
+      - name: Unseal the source bundle for the key
+        env:
+          VORTEXIA_SRC_KEY: ${{ secrets.VORTEXIA_SRC_KEY }}
+        run: |
+          command -v zstd >/dev/null || sudo apt-get install -y zstd
+          bash ci/unseal.sh vortexia-src.tar.gz.enc vortexia-src.tar.gz.sha256 "$PWD/work"
+          ls -l work/vortexia-src/keys/
+
+      - name: Align, sign, verify
+        run: |
+          set -euo pipefail
+          SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}
+          BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          echo "build-tools=$BT"
+          APK=$(find dl -name "*.apk" | head -1)
+          KS=work/vortexia-src/keys/vx-browser.jks
+          PASSFILE=work/vortexia-src/keys/keystore.pass
+          OUT=work/VORTEXIA-X-INFINITY-1.0-signed.apk
+          "$BT/zipalign" -P 16 -f -p 4 "$APK" work/aligned.apk
+          "$BT/apksigner" sign --ks "$KS" --ks-pass "file:$PASSFILE" \
+            --ks-key-alias vxbrowser --out "$OUT" work/aligned.apk
+          {
+            echo "### Signed APK"
+            echo '```'
+            echo "input=$APK"
+            stat -c "input_bytes=%s" "$APK"
+            stat -c "signed_bytes=%s" "$OUT"
+            sha256sum "$OUT"
+            echo "--- apksigner verify --print-certs ---"
+            "$BT/apksigner" verify --print-certs "$OUT"
+            echo "--- zipalign -c -P 16 ---"
+            "$BT/zipalign" -c -P 16 -v 4 "$OUT" | tail -3
+            echo "--- label ---"
+            "$BT/aapt2" dump badging "$OUT" | grep -E "^package:|application-label:'" | head -4
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: vortexia-apk-signed
+          path: work/VORTEXIA-X-INFINITY-1.0-signed.apk
