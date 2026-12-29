@@ -285,6 +285,36 @@ jobs:
           echo "prepare exit=$?"
           ls -d "$WORK/chromium/src/out/Default" 2>&1
 
+      - name: Peek into the checkpoint archive
+        if: steps.ckpt.outputs.key != ''
+        run: |
+          set +e
+          LOG="$WORK/peek-report.txt"
+          : > "$LOG"
+          CK="$WORK/checkpoint/checkpoint.tar.zst"
+          {
+            echo "### checkpoint archive"
+            ls -l "$CK" 2>&1
+          } >> "$LOG" 2>&1
+          zstd -dc "$CK" 2>/dev/null | tar -xO -f - 'out/Default/.ninja_log' > "$WORK/log_from_tar.txt" 2>>"$LOG"
+          zstd -dc "$CK" 2>/dev/null | tar -xO -f - 'out/Default/build.ninja' > "$WORK/bn_from_tar.txt" 2>>"$LOG"
+          {
+            echo "### the log as the checkpoint saved it"
+            echo "log_lines=$(wc -l < "$WORK/log_from_tar.txt" 2>/dev/null)"
+            echo "build_ninja_bytes=$(stat -c %s "$WORK/bn_from_tar.txt" 2>/dev/null)"
+            echo "log first 3 lines:"; head -3 "$WORK/log_from_tar.txt" 2>/dev/null
+            echo "log outputs, first 5:"; awk -F'\t' '{print $4}' "$WORK/log_from_tar.txt" 2>/dev/null | head -5
+            echo "log entries whose output starts with clang_x64/: $(grep -c '	clang_x64/' "$WORK/log_from_tar.txt" 2>/dev/null)"
+            echo "log knows clang_x64/gen/build/modules/module.modulemap: $(grep -c 'clang_x64/gen/build/modules/module.modulemap' "$WORK/log_from_tar.txt" 2>/dev/null)"
+            echo "log knows clang_x64/obj/buildtools/third_party/libc++/libc++/call_once.o: $(grep -c 'clang_x64/obj/buildtools/third_party/libc++/libc++/call_once.o' "$WORK/log_from_tar.txt" 2>/dev/null)"
+            echo -n "log outputs that also appear in the checkpoint build.ninja: "
+            awk -F'\t' 'NR==FNR{bn=bn $0 "\n"; next} {if (index(bn,$4)>0) hit++} END{print (hit+0) "/" FNR}' "$WORK/bn_from_tar.txt" "$WORK/log_from_tar.txt" 2>/dev/null
+            echo -n "of those, how many build.ninja mentions start with clang_x64: "
+            grep -c 'clang_x64/obj/buildtools' "$WORK/bn_from_tar.txt" 2>/dev/null
+          } >> "$LOG" 2>&1
+          cp "$LOG" "reports/peek-${{ github.run_id }}.txt"
+          tail -25 "$LOG"
+
       - name: Unpack checkpoint (restore.sh)
         if: steps.ckpt.outputs.key != ''
         env:
