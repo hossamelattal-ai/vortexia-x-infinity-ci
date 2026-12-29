@@ -1,0 +1,111 @@
+name: verify-patches
+
+# Proves from the APK itself that a patch is compiled in, and shows what changed between two builds.
+#
+#   run_id_a / artifact_a: the older APK artifact (the one already delivered)
+#   run_id_b / artifact_b: the newer APK artifact
+#
+# It never builds anything: it downloads both artifacts, lists every classes*.dex with its size and
+# sha256, greps the dex for the marker string a patch adds, and (when apkanalyzer is available) prints
+# the smali of the class a patch edited. The report is committed so the numbers can be read without
+# the job log.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id_a:
+        description: "Older run id (baseline)"
+        required: true
+      artifact_a:
+        description: "Older artifact name"
+        required: true
+      run_id_b:
+        description: "Newer run id"
+        required: true
+      artifact_b:
+        description: "Newer artifact name"
+        required: true
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download both artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          mkdir -p a b
+          gh run download "${{ inputs.run_id_a }}" -n "${{ inputs.artifact_a }}" -D a
+          echo "download A exit=$?"
+          gh run download "${{ inputs.run_id_b }}" -n "${{ inputs.artifact_b }}" -D b
+          echo "download B exit=$?"
+          find a b -name "*.apk" -printf "%s %p\n"
+
+      - name: Compare the dex and find the patch markers
+        run: |
+          set +e
+          APK_A=$(find a -name "*.apk" | head -1)
+          APK_B=$(find b -name "*.apk" | head -1)
+          OUT="reports/patches-${{ inputs.run_id_b }}.txt"
+          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          {
+            echo "=== baseline A: run ${{ inputs.run_id_a }} artifact ${{ inputs.artifact_a }} ==="
+            echo "apk=$APK_A"
+            stat -c "bytes=%s" "$APK_A"
+            sha256sum "$APK_A"
+            echo "=== new B: run ${{ inputs.run_id_b }} artifact ${{ inputs.artifact_b }} ==="
+            echo "apk=$APK_B"
+            stat -c "bytes=%s" "$APK_B"
+            sha256sum "$APK_B"
+            echo "=== classes*.dex: size and sha256, A then B ==="
+            for side in A B; do
+              APK=$APK_A; [ "$side" = B ] && APK=$APK_B
+              echo "--- $side ---"
+              for d in $(unzip -l "$APK" | awk '{print $4}' | grep -E "^classes.*\.dex$"); do
+                printf "%s bytes=%s sha256=%s\n" "$d" "$(unzip -l "$APK" "$d" | awk 'NR==4{print $1}')" "$(unzip -p "$APK" "$d" | sha256sum | cut -d' ' -f1)"
+              done
+            done
+            echo "=== patch 0009 marker: 'startActivity refused: http/https stays in the tab' ==="
+            for side in A B; do
+              APK=$APK_A; [ "$side" = B ] && APK=$APK_B
+              for d in $(unzip -l "$APK" | awk '{print $4}' | grep -E "^classes.*\.dex$"); do
+                n=$(unzip -p "$APK" "$d" | strings -a | grep -c "startActivity refused: http/https stays in the tab")
+                echo "$side $d 0009_marker=$n"
+              done
+            done
+            echo "=== patch 0010: SigninBridge smali (new APK) ==="
+            ANALYZER=$(ls "$SDK"/cmdline-tools/*/bin/apkanalyzer 2>/dev/null | tail -1)
+            echo "analyzer=$ANALYZER"
+            if [ -n "$ANALYZER" ]; then
+              "$ANALYZER" dex code --class org.chromium.chrome.browser.signin.SigninBridge "$APK_B" > work_signinbridge.smali 2>&1
+              echo "signinbridge_smali_lines=$(wc -l < work_signinbridge.smali)"
+              echo "--- every line mentioning openAccountPickerBottomSheet ---"
+              grep -n "openAccountPickerBottomSheet" work_signinbridge.smali | head -20
+              echo "--- the signin entry method (first 60 lines of the file) ---"
+              head -60 work_signinbridge.smali
+            else
+              echo "apkanalyzer not found under $SDK/cmdline-tools"
+            fi
+            echo "=== badging (new) ==="
+            "$BT/aapt2" dump badging "$APK_B" 2>/dev/null | grep -E "^(package|application-label)"
+          } > "$OUT" 2>&1
+          cat "$OUT"
+
+      - name: Commit the report
+        run: |
+          set +e
+          git config user.name "vortexia-ci"
+          git config user.email "vortexia-ci@users.noreply.github.com"
+          git add reports/patches-${{ inputs.run_id_b }}.txt
+          git commit -m "verify-patches: dex comparison and patch markers for run ${{ inputs.run_id_b }}"
+          git push
+          echo "push exit=$?"
