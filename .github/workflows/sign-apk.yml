@@ -200,7 +200,14 @@ jobs:
           git config user.email "vortexia-ci@users.noreply.github.com"
           git add reports
           git commit -m "ci: sign report for run ${{ inputs.run_id }}" || echo "nothing to commit"
-          git push || echo "push failed"
+          # Retried: a rejected push (another job committed to main first) must not lose the report.
+          for attempt in 1 2 3; do
+            git fetch origin main || true
+            git rebase --autostash origin/main || { git rebase --abort || true; git pull --rebase --autostash origin main || true; }
+            if git push origin HEAD:main; then echo "report push ok on attempt $attempt"; break; fi
+            echo "report push failed on attempt $attempt"
+            sleep 5
+          done
 
   diag:
     if: inputs.mode == 'diag'
