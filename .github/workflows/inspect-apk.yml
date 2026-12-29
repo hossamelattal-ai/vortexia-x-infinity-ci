@@ -132,3 +132,23 @@ jobs:
             "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" 2>/dev/null | grep -ci "com.google.android.gms"
             echo "\`\`\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Merged manifest
+        run: |
+          set +e
+          APK=$(find dl -name "*.apk" | head -1)
+          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" 2>/dev/null > /tmp/mf.txt
+          {
+            echo "### Merged manifest"
+            echo "lines: $(wc -l < /tmp/mf.txt)"
+            echo "--- owner of category.LAUNCHER ---"
+            grep -n -B40 "category.LAUNCHER" /tmp/mf.txt | tail -50
+            echo "--- owner of action.MAIN ---"
+            grep -n -B40 "action.MAIN" /tmp/mf.txt | tail -50
+            echo "--- component name lines ---"
+            grep -nE "^ *E: (activity|activity-alias) " -A2 /tmp/mf.txt | grep -E "E: (activity|activity-alias)|android:name" | head -140
+            echo "--- full xmltree ---"
+            cat /tmp/mf.txt
+          } >> "$GITHUB_STEP_SUMMARY"
