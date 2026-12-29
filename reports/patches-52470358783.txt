@@ -1,0 +1,175 @@
+=== baseline A: run 52321949781 artifact vortexia-apk-52321949781-s1 ===
+apk=a/chromium/src/out/Default/apks/ChromePublic.apk
+bytes=421794748
+390640b1c536bd6d2980f0aad993817f961462bab7bb722b266f4e899cc6b008  a/chromium/src/out/Default/apks/ChromePublic.apk
+=== new B: run 52470358783 artifact vortexia-apk-52470358783-s1 ===
+apk=b/chromium/src/out/Default/apks/ChromePublic.apk
+bytes=421794796
+87cc6016c0a24aa078a72ddd95ae4fc2ce06722d4c42cce1ebb332cb516d5d7a  b/chromium/src/out/Default/apks/ChromePublic.apk
+=== classes*.dex: size and sha256, A then B ===
+--- A ---
+classes.dex bytes=10410992 sha256=2ab45c4cd56a7c80d1ad2d2f857e1a8df82f738ea1a9dd8dacdc5c4e29312579
+classes2.dex bytes=2859000 sha256=92d896db6ebc00e5452ead2bb99fc9ff654a5d8a9f90e77b2b60627fcc1346c2
+--- B ---
+classes.dex bytes=10411136 sha256=9f29c1510471461ecac41aed8c5ebc8afc9ef558088df8546944117b500b5b1f
+classes2.dex bytes=2858884 sha256=337ba174f86160f671677658ad0cd20609a4bdd189536b6361586acd6cc5806f
+=== patch 0009 marker: 'startActivity refused: http/https stays in the tab' ===
+A classes.dex 0009_marker=0
+A classes2.dex 0009_marker=0
+B classes.dex 0009_marker=0
+B classes2.dex 0009_marker=1
+=== patch 0010: SigninBridge smali (new APK) ===
+analyzer=/usr/local/lib/android/sdk/cmdline-tools/latest/bin/apkanalyzer
+signinbridge_smali_lines=2228
+--- every line mentioning openAccountPickerBottomSheet ---
+534:.method public static openAccountPickerBottomSheetForExtensions(Lorg/chromium/chrome/browser/tab/Tab;Lorg/chromium/url/GURL;Lorg/chromium/google_apis/gaia/CoreAccountId;Ljava/lang/String;Ljava/lang/Runnable;)V
+1388:.method public static openAccountPickerBottomSheetForWebSignin(Lorg/chromium/chrome/browser/tab/Tab;Lorg/chromium/url/GURL;Lorg/chromium/google_apis/gaia/CoreAccountId;)V
+--- the signin entry method (first 60 lines of the file) ---
+.class public final Lorg/chromium/chrome/browser/signin/SigninBridge;
+.super Ljava/lang/Object;
+.source "chromium-ChromePublic.apk-default-815411374"
+
+
+# direct methods
+.method public static a(Lorg/chromium/chrome/browser/tab/Tab;Lorg/chromium/google_apis/gaia/CoreAccountId;Lorg/chromium/url/GURL;Lorg/chromium/url/GURL;)V
+    .registers 11
+
+    .line 1
+    invoke-interface {p0}, Lorg/chromium/chrome/browser/tab/Tab;->s()Lorg/chromium/ui/base/WindowAndroid;
+
+    .line 2
+    .line 3
+    .line 4
+    move-result-object v0
+
+    .line 5
+    if-eqz v0, :cond_c1
+
+    .line 6
+    .line 7
+    sget-object v1, Lyji;->a:Levh;
+
+    .line 8
+    .line 9
+    iget-object v0, v0, Lorg/chromium/ui/base/WindowAndroid;->F:Ldvh;
+
+    .line 10
+    .line 11
+    invoke-virtual {v1, v0}, Levh;->e(Ldvh;)Ljava/lang/Object;
+
+    .line 12
+    .line 13
+    .line 14
+    move-result-object v0
+
+    .line 15
+    check-cast v0, Lkha;
+
+    .line 16
+    .line 17
+    if-eqz v0, :cond_be
+
+    .line 18
+    .line 19
+    invoke-interface {v0}, Ljava/util/function/Supplier;->get()Ljava/lang/Object;
+
+    .line 20
+    .line 21
+    .line 22
+    move-result-object v1
+
+    .line 23
+    check-cast v1, Lxji;
+
+    .line 24
+    .line 25
+    const/4 v2, 0x2
+
+=== badging (new) ===
+package: name='com.vortexia.app' versionCode='815411374' versionName='159.0.8154.113' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+application-label:'VORTEXIA X INFINITY'
+application-label-af:'VORTEXIA X INFINITY'
+application-label-am:'VORTEXIA X INFINITY'
+application-label-ar:'VORTEXIA X INFINITY'
+application-label-ar-XB:'VORTEXIA X INFINITY'
+application-label-as:'VORTEXIA X INFINITY'
+application-label-az:'VORTEXIA X INFINITY'
+application-label-be:'VORTEXIA X INFINITY'
+application-label-bg:'VORTEXIA X INFINITY'
+application-label-bn:'VORTEXIA X INFINITY'
+application-label-bs:'VORTEXIA X INFINITY'
+application-label-ca:'VORTEXIA X INFINITY'
+application-label-cs:'VORTEXIA X INFINITY'
+application-label-da:'VORTEXIA X INFINITY'
+application-label-de:'VORTEXIA X INFINITY'
+application-label-el:'VORTEXIA X INFINITY'
+application-label-en-GB:'VORTEXIA X INFINITY'
+application-label-en-US:'VORTEXIA X INFINITY'
+application-label-en-XA:'VORTEXIA X INFINITY'
+application-label-es:'VORTEXIA X INFINITY'
+application-label-es-US:'VORTEXIA X INFINITY'
+application-label-et:'VORTEXIA X INFINITY'
+application-label-eu:'VORTEXIA X INFINITY'
+application-label-fa:'VORTEXIA X INFINITY'
+application-label-fi:'VORTEXIA X INFINITY'
+application-label-fr:'VORTEXIA X INFINITY'
+application-label-fr-CA:'VORTEXIA X INFINITY'
+application-label-gl:'VORTEXIA X INFINITY'
+application-label-gu:'VORTEXIA X INFINITY'
+application-label-hi:'VORTEXIA X INFINITY'
+application-label-hr:'VORTEXIA X INFINITY'
+application-label-hu:'VORTEXIA X INFINITY'
+application-label-hy:'VORTEXIA X INFINITY'
+application-label-in:'VORTEXIA X INFINITY'
+application-label-is:'VORTEXIA X INFINITY'
+application-label-it:'VORTEXIA X INFINITY'
+application-label-iw:'VORTEXIA X INFINITY'
+application-label-ja:'VORTEXIA X INFINITY'
+application-label-ka:'VORTEXIA X INFINITY'
+application-label-kk:'VORTEXIA X INFINITY'
+application-label-km:'VORTEXIA X INFINITY'
+application-label-kn:'VORTEXIA X INFINITY'
+application-label-ko:'VORTEXIA X INFINITY'
+application-label-ky:'VORTEXIA X INFINITY'
+application-label-lo:'VORTEXIA X INFINITY'
+application-label-lt:'VORTEXIA X INFINITY'
+application-label-lv:'VORTEXIA X INFINITY'
+application-label-mk:'VORTEXIA X INFINITY'
+application-label-ml:'VORTEXIA X INFINITY'
+application-label-mn:'VORTEXIA X INFINITY'
+application-label-mr:'VORTEXIA X INFINITY'
+application-label-ms:'VORTEXIA X INFINITY'
+application-label-my:'VORTEXIA X INFINITY'
+application-label-nb:'VORTEXIA X INFINITY'
+application-label-ne:'VORTEXIA X INFINITY'
+application-label-nl:'VORTEXIA X INFINITY'
+application-label-or:'VORTEXIA X INFINITY'
+application-label-pa:'VORTEXIA X INFINITY'
+application-label-pl:'VORTEXIA X INFINITY'
+application-label-pt:'VORTEXIA X INFINITY'
+application-label-pt-BR:'VORTEXIA X INFINITY'
+application-label-pt-PT:'VORTEXIA X INFINITY'
+application-label-ro:'VORTEXIA X INFINITY'
+application-label-ru:'VORTEXIA X INFINITY'
+application-label-si:'VORTEXIA X INFINITY'
+application-label-sk:'VORTEXIA X INFINITY'
+application-label-sl:'VORTEXIA X INFINITY'
+application-label-sq:'VORTEXIA X INFINITY'
+application-label-sr:'VORTEXIA X INFINITY'
+application-label-sr-Latn:'VORTEXIA X INFINITY'
+application-label-sv:'VORTEXIA X INFINITY'
+application-label-sw:'VORTEXIA X INFINITY'
+application-label-ta:'VORTEXIA X INFINITY'
+application-label-te:'VORTEXIA X INFINITY'
+application-label-th:'VORTEXIA X INFINITY'
+application-label-tl:'VORTEXIA X INFINITY'
+application-label-tr:'VORTEXIA X INFINITY'
+application-label-uk:'VORTEXIA X INFINITY'
+application-label-ur:'VORTEXIA X INFINITY'
+application-label-uz:'VORTEXIA X INFINITY'
+application-label-vi:'VORTEXIA X INFINITY'
+application-label-zh:'VORTEXIA X INFINITY'
+application-label-zh-CN:'VORTEXIA X INFINITY'
+application-label-zh-HK:'VORTEXIA X INFINITY'
+application-label-zh-TW:'VORTEXIA X INFINITY'
+application-label-zu:'VORTEXIA X INFINITY'
