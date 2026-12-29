@@ -231,12 +231,23 @@ jobs:
           # --use-build-server.
           ARGS_SRC=bundle
           if [ -f "$WORK/args.used.gn" ]; then
-            cp -f "$WORK/args.used.gn" "$OUT/args.gn"
+            if cmp -s "$WORK/args.used.gn" "$OUT/args.gn"; then
+              ARGS_SRC=unchanged
+            else
+              cp -f "$WORK/args.used.gn" "$OUT/args.gn"
+            fi
           else
             ARGS_SRC=restored
           fi
-          GN=ok
-          gn gen "$OUT" >>"$WORK/build.log" 2>&1 || GN=failed
+          # Regenerating throws away the checkpoint's own build.ninja and with it the agreement
+          # between that graph and the .ninja_log restored beside it: ninja then says "command line
+          # not found in log" for every edge and the stage rebuilds all 64838 of them (measured on
+          # checkpoint vx-out-159.0.8154.113-b7d1a9c2e3f4-arm64-true-52321949781-s2, run 52416898006).
+          # Regenerate only when the args really differ from the ones this checkpoint was built with.
+          GN=skipped
+          if [ "$ARGS_SRC" != "unchanged" ]; then
+            gn gen "$OUT" >>"$WORK/build.log" 2>&1 && GN=ok || GN=failed
+          fi
           SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
           # Every generated ninja file, not only build.ninja: the java ACTION commands live in the
           # per-target files, so counting in build.ninja alone reported 0 while the flag was there.
@@ -602,12 +613,23 @@ jobs:
           # --use-build-server.
           ARGS_SRC=bundle
           if [ -f "$WORK/args.used.gn" ]; then
-            cp -f "$WORK/args.used.gn" "$OUT/args.gn"
+            if cmp -s "$WORK/args.used.gn" "$OUT/args.gn"; then
+              ARGS_SRC=unchanged
+            else
+              cp -f "$WORK/args.used.gn" "$OUT/args.gn"
+            fi
           else
             ARGS_SRC=restored
           fi
-          GN=ok
-          gn gen "$OUT" >>"$WORK/build.log" 2>&1 || GN=failed
+          # Regenerating throws away the checkpoint's own build.ninja and with it the agreement
+          # between that graph and the .ninja_log restored beside it: ninja then says "command line
+          # not found in log" for every edge and the stage rebuilds all 64838 of them (measured on
+          # checkpoint vx-out-159.0.8154.113-b7d1a9c2e3f4-arm64-true-52321949781-s2, run 52416898006).
+          # Regenerate only when the args really differ from the ones this checkpoint was built with.
+          GN=skipped
+          if [ "$ARGS_SRC" != "unchanged" ]; then
+            gn gen "$OUT" >>"$WORK/build.log" 2>&1 && GN=ok || GN=failed
+          fi
           SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
           # Every generated ninja file, not only build.ninja: the java ACTION commands live in the
           # per-target files, so counting in build.ninja alone reported 0 while the flag was there.
@@ -973,12 +995,23 @@ jobs:
           # --use-build-server.
           ARGS_SRC=bundle
           if [ -f "$WORK/args.used.gn" ]; then
-            cp -f "$WORK/args.used.gn" "$OUT/args.gn"
+            if cmp -s "$WORK/args.used.gn" "$OUT/args.gn"; then
+              ARGS_SRC=unchanged
+            else
+              cp -f "$WORK/args.used.gn" "$OUT/args.gn"
+            fi
           else
             ARGS_SRC=restored
           fi
-          GN=ok
-          gn gen "$OUT" >>"$WORK/build.log" 2>&1 || GN=failed
+          # Regenerating throws away the checkpoint's own build.ninja and with it the agreement
+          # between that graph and the .ninja_log restored beside it: ninja then says "command line
+          # not found in log" for every edge and the stage rebuilds all 64838 of them (measured on
+          # checkpoint vx-out-159.0.8154.113-b7d1a9c2e3f4-arm64-true-52321949781-s2, run 52416898006).
+          # Regenerate only when the args really differ from the ones this checkpoint was built with.
+          GN=skipped
+          if [ "$ARGS_SRC" != "unchanged" ]; then
+            gn gen "$OUT" >>"$WORK/build.log" 2>&1 && GN=ok || GN=failed
+          fi
           SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
           # Every generated ninja file, not only build.ninja: the java ACTION commands live in the
           # per-target files, so counting in build.ninja alone reported 0 while the flag was there.
@@ -1344,12 +1377,23 @@ jobs:
           # --use-build-server.
           ARGS_SRC=bundle
           if [ -f "$WORK/args.used.gn" ]; then
-            cp -f "$WORK/args.used.gn" "$OUT/args.gn"
+            if cmp -s "$WORK/args.used.gn" "$OUT/args.gn"; then
+              ARGS_SRC=unchanged
+            else
+              cp -f "$WORK/args.used.gn" "$OUT/args.gn"
+            fi
           else
             ARGS_SRC=restored
           fi
-          GN=ok
-          gn gen "$OUT" >>"$WORK/build.log" 2>&1 || GN=failed
+          # Regenerating throws away the checkpoint's own build.ninja and with it the agreement
+          # between that graph and the .ninja_log restored beside it: ninja then says "command line
+          # not found in log" for every edge and the stage rebuilds all 64838 of them (measured on
+          # checkpoint vx-out-159.0.8154.113-b7d1a9c2e3f4-arm64-true-52321949781-s2, run 52416898006).
+          # Regenerate only when the args really differ from the ones this checkpoint was built with.
+          GN=skipped
+          if [ "$ARGS_SRC" != "unchanged" ]; then
+            gn gen "$OUT" >>"$WORK/build.log" 2>&1 && GN=ok || GN=failed
+          fi
           SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
           # Every generated ninja file, not only build.ninja: the java ACTION commands live in the
           # per-target files, so counting in build.ninja alone reported 0 while the flag was there.
@@ -1715,12 +1759,23 @@ jobs:
           # --use-build-server.
           ARGS_SRC=bundle
           if [ -f "$WORK/args.used.gn" ]; then
-            cp -f "$WORK/args.used.gn" "$OUT/args.gn"
+            if cmp -s "$WORK/args.used.gn" "$OUT/args.gn"; then
+              ARGS_SRC=unchanged
+            else
+              cp -f "$WORK/args.used.gn" "$OUT/args.gn"
+            fi
           else
             ARGS_SRC=restored
           fi
-          GN=ok
-          gn gen "$OUT" >>"$WORK/build.log" 2>&1 || GN=failed
+          # Regenerating throws away the checkpoint's own build.ninja and with it the agreement
+          # between that graph and the .ninja_log restored beside it: ninja then says "command line
+          # not found in log" for every edge and the stage rebuilds all 64838 of them (measured on
+          # checkpoint vx-out-159.0.8154.113-b7d1a9c2e3f4-arm64-true-52321949781-s2, run 52416898006).
+          # Regenerate only when the args really differ from the ones this checkpoint was built with.
+          GN=skipped
+          if [ "$ARGS_SRC" != "unchanged" ]; then
+            gn gen "$OUT" >>"$WORK/build.log" 2>&1 && GN=ok || GN=failed
+          fi
           SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
           # Every generated ninja file, not only build.ninja: the java ACTION commands live in the
           # per-target files, so counting in build.ninja alone reported 0 while the flag was there.
@@ -2086,12 +2141,23 @@ jobs:
           # --use-build-server.
           ARGS_SRC=bundle
           if [ -f "$WORK/args.used.gn" ]; then
-            cp -f "$WORK/args.used.gn" "$OUT/args.gn"
+            if cmp -s "$WORK/args.used.gn" "$OUT/args.gn"; then
+              ARGS_SRC=unchanged
+            else
+              cp -f "$WORK/args.used.gn" "$OUT/args.gn"
+            fi
           else
             ARGS_SRC=restored
           fi
-          GN=ok
-          gn gen "$OUT" >>"$WORK/build.log" 2>&1 || GN=failed
+          # Regenerating throws away the checkpoint's own build.ninja and with it the agreement
+          # between that graph and the .ninja_log restored beside it: ninja then says "command line
+          # not found in log" for every edge and the stage rebuilds all 64838 of them (measured on
+          # checkpoint vx-out-159.0.8154.113-b7d1a9c2e3f4-arm64-true-52321949781-s2, run 52416898006).
+          # Regenerate only when the args really differ from the ones this checkpoint was built with.
+          GN=skipped
+          if [ "$ARGS_SRC" != "unchanged" ]; then
+            gn gen "$OUT" >>"$WORK/build.log" 2>&1 && GN=ok || GN=failed
+          fi
           SA=$(grep -m1 '^android_static_analysis' "$OUT/args.gn" 2>/dev/null || echo "android_static_analysis=<not in args.gn>")
           # Every generated ninja file, not only build.ninja: the java ACTION commands live in the
           # per-target files, so counting in build.ninja alone reported 0 while the flag was there.
