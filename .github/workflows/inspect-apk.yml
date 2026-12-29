@@ -51,8 +51,13 @@ jobs:
             sha256sum "$APK"
             echo "--- launchable activity ---"
             "$BT/aapt2" dump badging "$APK" 2>/dev/null | grep -E "^launchable-activity" || echo "(aapt2 reported no launchable-activity line)"
-            echo "--- launcher alias ---"
-            "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" 2>/dev/null | grep -A8 "E: activity-alias" | grep -E "E: activity-alias|android:name|targetActivity|exported" | head -24
+            echo "--- manifest tree ---"
+            "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" 2>/dev/null > /tmp/tree.txt || true
+            echo "activities: $(grep -c 'E: activity ' /tmp/tree.txt) aliases: $(grep -c 'E: activity-alias' /tmp/tree.txt) launcher: $(grep -c 'android.intent.category.LAUNCHER' /tmp/tree.txt) main: $(grep -c 'android.intent.action.MAIN' /tmp/tree.txt)"
+            echo "--- every vortexia component in the merged manifest ---"
+            grep -n 'com.vortexia.app' /tmp/tree.txt | head -40 || echo "(none)"
+            echo "--- aliases in the merged manifest ---"
+            grep -n 'E: activity-alias' /tmp/tree.txt | head -20 || echo "(none)"
             echo "--- badging ---"
             "$BT/aapt2" dump badging "$APK" 2>/dev/null | grep -E "^(package:|sdkVersion|targetSdkVersion|application-label:|application:|launchable-activity)" || true
             echo "--- ABIs ---"
