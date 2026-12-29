@@ -52,8 +52,27 @@ jobs:
             echo "--- badging ---"
             "$BT/aapt2" dump badging "$APK" 2>/dev/null | grep -E "^(package:|sdkVersion|targetSdkVersion|application-label:|application:|launchable-activity)" || true
             echo "--- manifest components (what the launcher icon actually opens) ---"
-            "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" 2>/dev/null \
-              | grep -E "E: (activity|activity-alias)|A: .*(name|targetActivity|exported)" | head -120 || true
+            "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" 2>/dev/null > /tmp/tree.txt || true
+            echo "activity-alias entries: $(grep -c 'E: activity-alias' /tmp/tree.txt)"
+            echo "MAIN filters: $(grep -c 'android.intent.action.MAIN' /tmp/tree.txt)"
+            echo "LAUNCHER categories: $(grep -c 'android.intent.category.LAUNCHER' /tmp/tree.txt)"
+            python3 - <<'PYEOF'
+            lines = open('/tmp/tree.txt', encoding='utf-8', errors='replace').read().split('\n')
+            comp = None
+            for i, l in enumerate(lines):
+                s = l.strip()
+                if s.startswith('E: activity') or s.startswith('E: activity-alias'):
+                    name = ''
+                    target = ''
+                    for l2 in lines[i + 1:i + 8]:
+                        if 'android:name' in l2 and '"' in l2 and not name:
+                            name = l2.split('"')[1]
+                        if 'targetActivity' in l2 and '"' in l2:
+                            target = l2.split('"')[1]
+                    comp = '%s %s%s' % (s.split(' ')[1], name, (' -> ' + target) if target else '')
+                if 'android.intent.category.LAUNCHER' in s:
+                    print('LAUNCHER owner -> %s' % comp)
+            PYEOF
             echo "--- ABIs ---"
             unzip -l "$APK" | awk '{print $4}' | grep -E "^lib/" | cut -d/ -f2 | sort | uniq -c
             echo "--- native libs ---"
