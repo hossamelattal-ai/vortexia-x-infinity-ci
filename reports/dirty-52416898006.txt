@@ -1,0 +1,92 @@
+### restore.sh output
+checkpoint_key_used=vx-out-159.0.8154.113-b7d1a9c2e3f4-arm64-true-52321949781-s2
+ninja_log_in_archive=1
+restoring 1206485087 bytes into /vx/chromium/src
+ninja_log_from=archive (archive member: 178943)
+mtimes restored: 228067 (missing 0) manifest_lines=228067
+sources aged to 2020-01-01; restored 8.3G in out/Default
+remaining_edges_after_restore=64838
+dirty_reason=ninja: Entering directory `/vx/chromium/src/out/Default'|ninja explain: command line not found in log for clang_x64/gen/build/modules/module.modulemap|[1/64837] ACTION //build/modules:system_modulemap(//build/toolchain/linux:clang_x64)|ninja explain: command line not found in log for clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/abort_message.o|[2/64837] CXX clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/abort_message.o|ninja explain: command line not found in log for clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/cxa_aux_runtime.o|[3/64837] CXX clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/cxa_aux_runtime.o|ninja explain: command line not found in log for clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/cxa_default_handlers.o|[4/64837] CXX clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/cxa_default_handlers.o|ninja explain: command line not found in log for clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/cxa_exception.o|[5/64837] CXX clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/cxa_exception.o|ninja explain: command line not found in log for clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/cxa_exception_storage.o|
+ninja_log_lines=178943 ninja_deps_bytes=99732616
+measure_builder=ninja
+### checkpoint key
+used=vx-out-159.0.8154.113-b7d1a9c2e3f4-arm64-true-52321949781-s2
+requested=vx-out-159.0.8154.113-b7d1a9c2e3f4-arm64-true-52416898006-s0
+carry_over=true
+### work path
+WORK=/vx
+### A: after restore.sh, with the checkpoint's own build.ninja
+ls: cannot access '/vx/chromium/src/out/Default/.ninja_log': No such file or directory
+-rw------- 1 runner runner 16468781 Dec 28 20:32 /vx/chromium/src/out/Default/build.ninja
+build.ninja md5: 6ab68d7c0e121fff3f8eb79d544e0e57  /vx/chromium/src/out/Default/build.ninja
+/home/runner/work/_temp/d64bd362-6b14-40c8-9d63-3c0c56857b8b.sh: line 19: /vx/chromium/src/out/Default/.ninja_log: No such file or directory
+ninja_log lines: 
+ninja_log head:
+path prefix in build.ninja:
+count of current WORK in build.ninja: 0
+--- ninja -n | wc -l ---
+64838
+--- ninja -n | tail -3 ---
+[64835/64837] ACTION //url/mojom:url_mojom_gurl_java__validate_deps(//build/toolchain/android:android_clang_arm64)
+[64836/64837] ACTION //url/mojom:url_mojom_origin_java__validate_deps(//build/toolchain/android:android_clang_arm64)
+[64837/64837] ACTION //url/mojom:url_mojom_scheme_host_port_java__validate_deps(//build/toolchain/android:android_clang_arm64)
+--- ninja -n -d explain | head -40 ---
+ninja: Entering directory `/vx/chromium/src/out/Default'
+ninja explain: command line not found in log for gen/build/android/native_libraries_gen.srcjar
+ninja explain: gen/build/android/native_libraries_gen.srcjar is dirty
+ninja explain: command line not found in log for gen/build/android/placeholder_build_config_srcjar.srcjar
+ninja explain: gen/build/android/placeholder_build_config_srcjar.srcjar is dirty
+ninja explain: command line not found in log for gen/build/android/build_java.javac.build_config.json
+ninja explain: gen/build/android/build_java.javac.build_config.json is dirty
+ninja explain: gen/build/android/build_java.javac.build_config.json is dirty
+ninja explain: gen/build/android/build_java.turbine.build_config.json is dirty
+ninja explain: gen/build/android/build_java.rtxt.build_config.json is dirty
+ninja explain: gen/build/android/build_java.targets.build_config.json is dirty
+ninja explain: phony/build/android/build_java__build_config_crbug_908819 is dirty
+ninja explain: gen/build/android/native_libraries_gen.srcjar is dirty
+ninja explain: phony/build/android/native_libraries_gen is dirty
+ninja explain: gen/build/android/placeholder_build_config_srcjar.srcjar is dirty
+ninja explain: phony/build/android/placeholder_build_config_srcjar is dirty
+ninja explain: phony/build/android/build_java__compile_java.harddeps is dirty
+ninja explain: obj/build/android/build_java.javac.jar is dirty
+ninja explain: obj/build/android/build_java.javac.jar.info is dirty
+ninja explain: obj/build/android/build_java.compliment.jar is dirty
+ninja explain: phony/build/android/build_java__compile_java is dirty
+ninja explain: phony/build/android/build_java__host is dirty
+ninja explain: phony/build/android/build_java__host is dirty
+ninja explain: command line not found in log for lib.java/third_party/androidx/androidx_annotation_annotation_jvm_java.filtered.jar
+ninja explain: lib.java/third_party/androidx/androidx_annotation_annotation_jvm_java.filtered.jar is dirty
+ninja explain: phony/third_party/androidx/androidx_annotation_annotation_jvm_java__filter_jar is dirty
+ninja explain: phony/third_party/androidx/androidx_annotation_annotation_jvm_java__host is dirty
+ninja explain: phony/third_party/androidx/androidx_annotation_annotation_java__host is dirty
+ninja explain: command line not found in log for obj/third_party/android_deps/google_android_datatransport_transport_api_java/AndroidManifest.xml
+ninja explain: obj/third_party/android_deps/google_android_datatransport_transport_api_java/AndroidManifest.xml is dirty
+ninja explain: obj/third_party/android_deps/google_android_datatransport_transport_api_java/classes.jar is dirty
+ninja explain: obj/third_party/android_deps/google_android_datatransport_transport_api_java/proguard.txt is dirty
+ninja explain: phony/third_party/android_deps/google_android_datatransport_transport_api_J__unpack_aar is dirty
+ninja explain: phony/third_party/android_deps/google_android_datatransport_transport_api_java__classes__host is dirty
+ninja explain: phony/third_party/android_deps/google_android_datatransport_transport_api_java__host is dirty
+ninja explain: phony/third_party/android_deps/google_android_datatransport_transport_api_java__host is dirty
+ninja explain: phony/third_party/android_deps/google_android_datatransport_transport_api_java__host is dirty
+ninja explain: phony/third_party/androidx/androidx_annotation_annotation_java__host is dirty
+ninja explain: phony/third_party/android_deps/google_firebase_firebase_encoders_java__host is dirty
+ninja explain: phony/third_party/android_deps/google_firebase_firebase_encoders_java__host is dirty
+### gn gen the way the Unpack checkpoint step runs it
+gn.py: Unable to find gn in your $PATH
+Hint: `which -a gn` should output two entries
+gn gen exit=2
+### B: after gn gen
+build.ninja md5: 6ab68d7c0e121fff3f8eb79d544e0e57  /vx/chromium/src/out/Default/build.ninja
+/home/runner/work/_temp/d64bd362-6b14-40c8-9d63-3c0c56857b8b.sh: line 40: /vx/chromium/src/out/Default/.ninja_log: No such file or directory
+ninja_log lines: 
+count of current WORK in build.ninja: 0
+--- ninja -n | wc -l ---
+2
+--- ninja -n | tail -3 ---
+ninja: Entering directory `/vx/chromium/src/out/Default'
+[0/1] Regenerating ninja files
+--- ninja -n -d explain | head -40 ---
+ninja: Entering directory `/vx/chromium/src/out/Default'
+ninja explain: output build.ninja.stamp older than most recent input args.gn (1798489957676173743 vs 1798504949685562298)
+ninja explain: build.ninja.stamp is dirty
+[0/1] Regenerating ninja files
