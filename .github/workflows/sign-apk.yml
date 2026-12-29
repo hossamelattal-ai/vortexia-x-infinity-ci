@@ -285,6 +285,15 @@ jobs:
           echo "prepare exit=$?"
           ls -d "$WORK/chromium/src/out/Default" 2>&1
 
+      - name: Unpack checkpoint (restore.sh)
+        if: steps.ckpt.outputs.key != ''
+        env:
+          EXPECT_KEY: ${{ steps.ckpt.outputs.key }}
+        run: |
+          set +e
+          bash "$WORK/vortexia-src/ci/restore.sh" "$WORK/checkpoint" "$WORK" 2>&1 | tee "$WORK/restore.log"
+          echo "restore exit=${PIPESTATUS[0]}"
+
       - name: Measure before and after gn gen
         run: |
           set +e
@@ -294,6 +303,8 @@ jobs:
           export PATH="$WORK/chromium/depot_tools:$PATH"
           TARGET=chrome_public_apk
           {
+            echo "### restore.sh output"
+            cat "$WORK/restore.log" 2>/dev/null | head -40
             echo "### checkpoint key"
             echo "used=${{ steps.ckpt.outputs.key }}"
             echo "requested=${{ steps.ckpt.outputs.requested }}"
