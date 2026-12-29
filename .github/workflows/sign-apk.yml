@@ -317,6 +317,39 @@ jobs:
           cp "$LOG" "reports/peek-${{ github.run_id }}.txt"
           tail -25 "$LOG"
 
+      - name: Isolate the log
+        run: |
+          set +e
+          LOG="$WORK/isolate-report.txt"
+          : > "$LOG"
+          SRC="$WORK/chromium/src"
+          OUT="$SRC/out/Default"
+          CK="$WORK/checkpoint/checkpoint.tar.zst"
+          {
+            echo "### unpack only, no restore.sh and no ninja yet"
+            zstd -dc "$CK" | tar -xf - -C "$SRC"
+            echo "after extract:"; ls -l "$OUT/.ninja_log" 2>&1
+            echo "log_lines_after_extract=$(wc -l < "$OUT/.ninja_log" 2>/dev/null)"
+            echo "log_md5_after_extract=$(md5sum "$OUT/.ninja_log" 2>/dev/null | cut -d" " -f1)"
+            cp -f "$OUT/.ninja_log" "$WORK/log_before_ninja.txt"; echo "copy_rc=$? copy_bytes=$(stat -c %s "$WORK/log_before_ninja.txt" 2>/dev/null)"
+            echo "### run 1: ninja -n chrome_public_apk"
+            ninja -C "$OUT" -n chrome_public_apk > "$WORK/n1.txt" 2>&1; echo "rc=$?"
+            echo "after run 1:"; ls -l "$OUT/.ninja_log" 2>&1
+            echo "log_md5_after_run1=$(md5sum "$OUT/.ninja_log" 2>/dev/null | cut -d" " -f1)"
+            echo "log_lines_after_run1=$(wc -l < "$OUT/.ninja_log" 2>/dev/null)"
+            echo "first 3 lines of run 1:"; head -3 "$WORK/n1.txt"
+            echo "count of lines in run 1: $(wc -l < "$WORK/n1.txt")"
+            echo "### run 2: ninja -n -d explain (first 6)"
+            ninja -C "$OUT" -n -d explain chrome_public_apk 2>&1 | head -6
+            echo "after run 2:"; ls -l "$OUT/.ninja_log" 2>&1
+            echo "log_md5_after_run2=$(md5sum "$OUT/.ninja_log" 2>/dev/null | cut -d" " -f1)"
+            echo "log_lines_after_run2=$(wc -l < "$OUT/.ninja_log" 2>/dev/null)"
+            echo "### does the copy still have the edges"
+            echo "call_once.o in copy: $(grep -c 'clang_x64/obj/buildtools/third_party/libc++/libc++/call_once.o' "$WORK/log_before_ninja.txt" 2>/dev/null)"
+          } >> "$LOG" 2>&1
+          cp "$LOG" "reports/isolate-${{ github.run_id }}.txt"
+          tail -30 "$LOG"
+
       - name: Unpack checkpoint (restore.sh)
         if: steps.ckpt.outputs.key != ''
         env:
