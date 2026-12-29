@@ -1,0 +1,25 @@
+### icon evidence
+--- aapt2 dump badging: package/icon/label lines ---
+package: name='com.vortexia.app' versionCode='815411374' versionName='159.0.8154.113' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+application-label:'VORTEXIA X INFINITY'
+application-icon-160:'res/r21.xml'
+application-icon-240:'res/r21.xml'
+application-icon-320:'res/r21.xml'
+application-icon-480:'res/r21.xml'
+application-icon-640:'res/r21.xml'
+application-icon-65535:'res/r21.xml'
+application: label='VORTEXIA X INFINITY' icon='res/r21.xml'
+--- the icon resource, decoded ---
+E: adaptive-icon (line=16)
+    E: background (line=17)
+      A: drawable(0x01010199)=@0x7f110002
+    E: foreground (line=18)
+      A: drawable(0x01010199)=@0x7f110001
+    E: monochrome (line=19)
+      A: drawable(0x01010199)=@0x7f110001
+--- does the unsealed bundle carry the icon overlay? ---
+ls: cannot access 'work/vortexia-src/icon_overlay': No such file or directory
+--- sha256 of the bundle's overlay artwork ---
+--- icon resource table entries ---
+--- extract that artwork and base64 it ---
+total 0
