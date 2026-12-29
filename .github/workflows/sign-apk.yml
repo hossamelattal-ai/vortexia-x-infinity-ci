@@ -307,10 +307,12 @@ jobs:
             echo "log entries whose output starts with clang_x64/: $(grep -c '	clang_x64/' "$WORK/log_from_tar.txt" 2>/dev/null)"
             echo "log knows clang_x64/gen/build/modules/module.modulemap: $(grep -c 'clang_x64/gen/build/modules/module.modulemap' "$WORK/log_from_tar.txt" 2>/dev/null)"
             echo "log knows clang_x64/obj/buildtools/third_party/libc++/libc++/call_once.o: $(grep -c 'clang_x64/obj/buildtools/third_party/libc++/libc++/call_once.o' "$WORK/log_from_tar.txt" 2>/dev/null)"
-            echo -n "log outputs that also appear in the checkpoint build.ninja: "
-            awk -F'\t' 'NR==FNR{bn=bn $0 "\n"; next} {if (index(bn,$4)>0) hit++} END{print (hit+0) "/" FNR}' "$WORK/bn_from_tar.txt" "$WORK/log_from_tar.txt" 2>/dev/null
-            echo -n "of those, how many build.ninja mentions start with clang_x64: "
-            grep -c 'clang_x64/obj/buildtools' "$WORK/bn_from_tar.txt" 2>/dev/null
+            awk -F'\t' '{print $4}' "$WORK/log_from_tar.txt" 2>/dev/null | head -200 > "$WORK/sample_out.txt"
+            echo "of the first 200 outputs in the log, how many appear in the checkpoint build.ninja: $(grep -c -F -f "$WORK/sample_out.txt" "$WORK/bn_from_tar.txt" 2>/dev/null)"
+            awk -F'\t' '{print $4}' "$WORK/log_from_tar.txt" 2>/dev/null | tail -200 > "$WORK/sample_tail.txt"
+            echo "of the last 200 outputs in the log, how many appear in the checkpoint build.ninja: $(grep -c -F -f "$WORK/sample_tail.txt" "$WORK/bn_from_tar.txt" 2>/dev/null)"
+            echo "log lines whose output contains clang_x64/: $(grep -c 'clang_x64/' "$WORK/log_from_tar.txt" 2>/dev/null)"
+            echo "sample log outputs (tail):"; head -5 "$WORK/sample_tail.txt"
           } >> "$LOG" 2>&1
           cp "$LOG" "reports/peek-${{ github.run_id }}.txt"
           tail -25 "$LOG"
