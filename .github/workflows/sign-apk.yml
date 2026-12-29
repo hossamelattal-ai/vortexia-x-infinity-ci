@@ -285,6 +285,34 @@ jobs:
           echo "prepare exit=$?"
           ls -d "$WORK/chromium/src/out/Default" 2>&1
 
+      - name: Builder identity
+        run: |
+          set +e
+          LOG="$WORK/builder-report.txt"
+          : > "$LOG"
+          SRC="$WORK/chromium/src"
+          OUT="$SRC/out/Default"
+          {
+            echo "### builders on PATH"
+            command -v -a ninja; command -v -a autoninja; command -v -a siso
+            echo "ninja_version=$(ninja --version 2>&1)"
+            echo "### builders in the tree"
+            for p in "$WORK/chromium/depot_tools/ninja" "$SRC/third_party/ninja/ninja" "$WORK/chromium/depot_tools/autoninja" "$WORK/chromium/depot_tools/siso.py" "$SRC/third_party/siso/siso"; do
+              if [ -e "$p" ]; then echo "found $p"; else echo "absent $p"; fi
+            done
+            [ -x "$SRC/third_party/ninja/ninja" ] && echo "third_party_ninja_version=$("$SRC/third_party/ninja/ninja" --version 2>&1)"
+            [ -x "$WORK/chromium/depot_tools/ninja" ] && echo "depot_ninja_version=$("$WORK/chromium/depot_tools/ninja" --version 2>&1)"
+            echo "### what ci/build.sh calls"
+            grep -n -i 'autoninja\|siso\|ninja' "$WORK/vortexia-src/ci/build.sh" | head -25
+            echo "### siso markers in the build tree"
+            ls -l "$OUT/.siso_deps" "$OUT/.siso_log" "$OUT/.ninja_deps" "$OUT/.ninja_log" 2>&1 | head
+            echo "siso_in_args=$(grep -i siso "$OUT/args.gn" 2>/dev/null | head -3)"
+            echo "### ninja log header inside the checkpoint"
+            zstd -dc "$WORK/checkpoint/checkpoint.tar.zst" 2>/dev/null | tar -xO -f - 'out/Default/.ninja_log' 2>/dev/null | head -1
+          } >> "$LOG" 2>&1
+          cp "$LOG" "reports/builder-${{ github.run_id }}.txt"
+          tail -40 "$LOG"
+
       - name: Peek into the checkpoint archive
         if: steps.ckpt.outputs.key != ''
         run: |
