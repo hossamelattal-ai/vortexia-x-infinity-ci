@@ -1,0 +1,29 @@
+### unpack only, no restore.sh and no ninja yet
+after extract:
+-rw-r--r-- 1 runner runner 12774308 Dec 29 02:50 /vx/chromium/src/out/Default/.ninja_log
+log_lines_after_extract=102476
+log_md5_after_extract=64608127ec57df2c375522017df47800
+copy_rc=0 copy_bytes=12774308
+### run 1: ninja -n chrome_public_apk
+rc=0
+after run 1:
+ls: cannot access '/vx/chromium/src/out/Default/.ninja_log': No such file or directory
+log_md5_after_run1=
+/home/runner/work/_temp/50caedd2-4436-4aab-af8b-6ca3c7d30a69.sh: line 18: /vx/chromium/src/out/Default/.ninja_log: No such file or directory
+log_lines_after_run1=
+first 3 lines of run 1:
+ninja: Entering directory `/vx/chromium/src/out/Default'
+ninja: warning: build log version is too old; starting over
+[0/1] Regenerating ninja files
+count of lines in run 1: 3
+### run 2: ninja -n -d explain (first 6)
+ninja: Entering directory `/vx/chromium/src/out/Default'
+ninja explain: output build.ninja.stamp older than most recent input ../../vortexia/core/BUILD.gn (1798494662000000000 vs 1798514059810773408)
+[0/1] Regenerating ninja files
+after run 2:
+ls: cannot access '/vx/chromium/src/out/Default/.ninja_log': No such file or directory
+log_md5_after_run2=
+/home/runner/work/_temp/50caedd2-4436-4aab-af8b-6ca3c7d30a69.sh: line 25: /vx/chromium/src/out/Default/.ninja_log: No such file or directory
+log_lines_after_run2=
+### does the copy still have the edges
+call_once.o in copy: 1

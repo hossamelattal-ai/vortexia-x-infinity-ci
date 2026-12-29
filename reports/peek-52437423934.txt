@@ -1,0 +1,27 @@
+### checkpoint archive
+-rw-r--r-- 1 runner runner 1219750373 Dec 29 02:52 /vx/checkpoint/checkpoint.tar.zst
+### the log as the checkpoint saved it
+log_lines=102476
+build_ninja_bytes=16468781
+log first 3 lines:
+# ninja log v6
+3751	13683	1798494662368039068	build.ninja.stamp	a1990a75ad34053e
+7480	7969	1798494670467251782	clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/abort_message.o	f74688270869cefc
+log outputs, first 5:
+
+build.ninja.stamp
+clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/abort_message.o
+clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/cxa_aux_runtime.o
+clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/cxa_default_handlers.o
+log entries whose output starts with clang_x64/: 7669
+log knows clang_x64/gen/build/modules/module.modulemap: 1
+log knows clang_x64/obj/buildtools/third_party/libc++/libc++/call_once.o: 1
+of the first 200 outputs in the log, how many appear in the checkpoint build.ninja: 152078
+of the last 200 outputs in the log, how many appear in the checkpoint build.ninja: 107
+log lines whose output contains clang_x64/: 7669
+sample log outputs (tail):
+gen/chrome/browser/ui/webui/new_tab_page/mojo_bindings__type_mappings
+gen/chrome/browser/ui/webui/new_tab_page/foo/mojo_bindings__type_mappings
+gen/chrome/browser/ui/webui/new_tab_page/ntp_promo/mojo_bindings__type_mappings
+obj/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/java.turbine.jar
+gen/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/java.generated.srcjar

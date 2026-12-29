@@ -1,0 +1,47 @@
+### builders on PATH
+/home/runner/work/_temp/5021c430-a131-4092-ae18-d8a459e0e7d5.sh: line 8: command: -a: invalid option
+command: usage: command [-pVv] command [arg ...]
+/home/runner/work/_temp/5021c430-a131-4092-ae18-d8a459e0e7d5.sh: line 8: command: -a: invalid option
+command: usage: command [-pVv] command [arg ...]
+/home/runner/work/_temp/5021c430-a131-4092-ae18-d8a459e0e7d5.sh: line 8: command: -a: invalid option
+command: usage: command [-pVv] command [arg ...]
+ninja_version=1.13.2
+### builders in the tree
+found /vx/chromium/depot_tools/ninja
+found /vx/chromium/src/third_party/ninja/ninja
+found /vx/chromium/depot_tools/autoninja
+found /vx/chromium/depot_tools/siso.py
+absent /vx/chromium/src/third_party/siso/siso
+third_party_ninja_version=1.12.1
+depot_ninja_version=1.13.2
+### what ci/build.sh calls
+5:# well before that: it interrupts ninja, leaves the out/ tree consistent, and reports
+8:#   NINJA_DEADLINE_MIN=300  minutes of compiling this stage may use
+11:#                           killed ninja after the APK was already written.
+12:#   JOBS=                   ninja -j (default: nproc)
+22:DEADLINE_MIN=${NINJA_DEADLINE_MIN:-320}
+38:( sleep $(( HARD_STOP_MIN * 60 )); echo "[watchdog] hard stop reached, interrupting ninja" | tee -a "$LOG"; \
+39:  pkill -INT -f "ninja" || true ) &
+45:  if [ "$idle" -ge "$STALL_MIN" ]; then echo "[watchdog] no log growth for ${STALL_MIN}min, interrupting ninja" | tee -a "$LOG"; pkill -INT -f "ninja" || true; break; fi; done ) &
+48:# depot_tools must be on PATH here, not only inside prepare.sh: autoninja lives there, and without it
+52:# What ninja thinks is dirty at the moment the build starts, measured the same way restore.sh measures
+54:# differ, something between the unpack and the build changed the tree (a build.ninja regeneration, a
+57:DIRTY_NOW=$(ninja -C "$OUT" -n "$TARGET" 2>/dev/null | wc -l || echo unknown)
+60:# autoninja, not plain ninja: the Android static-analysis steps (check_for_missing_direct_deps and the
+61:# bytecode validators) run through the build server and refuse to start without the AUTONINJA_BUILD_ID
+62:# that autoninja sets. With plain ninja they raise "AUTONINJA_BUILD_ID is not set" and ninja reports
+64:# Plain ninja, always. autoninja is only needed for the build-server mode of the Android static
+66:# The reason is the relay: autoninja leaves no .ninja_log in the build dir (measured: ninja -d explain
+67:# reports "command line not found in log" for every edge after restoring an autoninja-built
+69:BUILDER=ninja
+70:log "builder: $BUILDER (plain ninja: it writes the .ninja_log the relay resumes from)"
+85:log "ninja exit=$RC after ${ELAPSED}min"
+116:  log "ninja reported success but no APK was found"
+### siso markers in the build tree
+ls: cannot access '/vx/chromium/src/out/Default/.siso_deps': No such file or directory
+ls: cannot access '/vx/chromium/src/out/Default/.siso_log': No such file or directory
+ls: cannot access '/vx/chromium/src/out/Default/.ninja_deps': No such file or directory
+ls: cannot access '/vx/chromium/src/out/Default/.ninja_log': No such file or directory
+siso_in_args=use_siso = false
+### ninja log header inside the checkpoint
+# ninja log v6
