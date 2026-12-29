@@ -239,4 +239,13 @@ jobs:
           git config user.email "vortexia-ci@users.noreply.github.com"
           git add reports
           git commit -m "ci: publish report for run ${{ inputs.run_id }}" || echo "nothing to commit"
-          git push || echo "push failed"
+          # A plain `git push` here failed once and said nothing: sign-apk committed to main while this
+          # job was still running, so the push was rejected as non-fast-forward and the report never
+          # landed (run 52470358783). Rebase onto whatever is on main and retry before giving up.
+          for attempt in 1 2 3; do
+            git fetch origin main || true
+            git rebase --autostash origin/main || { git rebase --abort || true; git pull --rebase --autostash origin main || true; }
+            if git push origin HEAD:main; then echo "report push ok on attempt $attempt"; break; fi
+            echo "report push failed on attempt $attempt"
+            sleep 5
+          done
