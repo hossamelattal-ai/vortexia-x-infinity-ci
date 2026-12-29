@@ -50,7 +50,10 @@ jobs:
             stat -c "bytes=%s" "$APK"
             sha256sum "$APK"
             echo "--- badging ---"
-            "$BT/aapt2" dump badging "$APK" 2>/dev/null | head -14
+            "$BT/aapt2" dump badging "$APK" 2>/dev/null | grep -E "^(package:|sdkVersion|targetSdkVersion|application-label:|application:|launchable-activity)" || true
+            echo "--- manifest components (what the launcher icon actually opens) ---"
+            "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" 2>/dev/null \
+              | grep -E "E: (activity|activity-alias)|A: .*(name|targetActivity|exported)" | head -120 || true
             echo "--- ABIs ---"
             unzip -l "$APK" | awk '{print $4}' | grep -E "^lib/" | cut -d/ -f2 | sort | uniq -c
             echo "--- native libs ---"
