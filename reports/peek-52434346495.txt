@@ -1,0 +1,27 @@
+### checkpoint archive
+-rw-r--r-- 1 runner runner 1206485087 Dec 28 20:33 /vx/checkpoint/checkpoint.tar.zst
+### the log as the checkpoint saved it
+log_lines=178943
+build_ninja_bytes=16468781
+log first 3 lines:
+# ninja log v6
+5038	5276	1798439258723107847	clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/cxa_aux_runtime.o	72bb797dd3943034
+5038	5276	1798439258722076798	clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/abort_message.o	f74688270869cefc
+log outputs, first 5:
+
+clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/cxa_aux_runtime.o
+clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/abort_message.o
+clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/cxa_default_handlers.o
+clang_x64/obj/buildtools/third_party/libc++abi/libc++abi/cxa_handlers.o
+log entries whose output starts with clang_x64/: 11280
+log knows clang_x64/gen/build/modules/module.modulemap: 1
+log knows clang_x64/obj/buildtools/third_party/libc++/libc++/call_once.o: 1
+of the first 200 outputs in the log, how many appear in the checkpoint build.ninja: 152078
+of the last 200 outputs in the log, how many appear in the checkpoint build.ninja: 2
+log lines whose output contains clang_x64/: 11280
+sample log outputs (tail):
+obj/gpu/ipc/common/shared_image_pool_client_interface_java__validate_deps.bytecode.stamp
+obj/gpu/ipc/common/surface_handle_java__validate_deps.bytecode.stamp
+obj/gpu/ipc/common/vulkan_interface_java__validate_deps.bytecode.stamp
+obj/media/base/android/display_java__validate_deps.bytecode.stamp
+obj/media/base/android/media_java__validate_deps.bytecode.stamp
