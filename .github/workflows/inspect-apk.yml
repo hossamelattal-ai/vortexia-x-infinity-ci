@@ -152,3 +152,25 @@ jobs:
             echo "--- full xmltree ---"
             cat /tmp/mf.txt
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Page view evidence
+        run: |
+          set +e
+          APK=$(find dl -name "*.apk" | head -1)
+          mkdir -p x2
+          ( cd x2 && unzip -o -q "../$APK" "classes*.dex" "lib/arm64-v8a/libchrome.so" )
+          {
+            echo "### Page view evidence"
+            echo '```'
+            echo "--- engine classes in the dex ---"
+            for d in x2/classes*.dex; do
+              echo "$d ChromiumEngine=$(strings "$d" | grep -c 'Lcom/vortexia/engine/ChromiumEngine;') ContentViewRenderView=$(strings "$d" | grep -c 'embedder_support/view/ContentViewRenderView') ContentView=$(strings "$d" | grep -c 'embedder_support/view/ContentView;') WindowAndroid=$(strings "$d" | grep -c 'Lorg/chromium/ui/base/WindowAndroid;')"
+            done
+            echo "--- JNI symbols exported from libchrome.so ---"
+            for sym in nativeCreateWebContents nativeGetWebContents nativeDestroyWebContents nativeCanGoBack; do
+              echo "$sym=$(strings x2/lib/arm64-v8a/libchrome.so | grep -c "Java_com_vortexia_engine_ChromiumEngine_$sym")"
+            done
+            echo "--- ContentViewRenderView native registration ---"
+            echo "registerNatives_or_jni=$(strings x2/lib/arm64-v8a/libchrome.so | grep -c 'org/chromium/components/embedder_support/view/ContentViewRenderView')"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
