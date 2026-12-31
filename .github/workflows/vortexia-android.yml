@@ -56,8 +56,11 @@ on:
 # One group per run, not per branch: stages inside a run are already chained with needs, so a
 # second run does not need to wait for the first. A run whose runner dies mid-step cannot be
 # cancelled reliably, and with a per-branch group it would block every later run behind it.
+# Run #81 is why the group is per branch and not per run: with the run id in the group
+# three runs (#79, #80, #81) were live together, and every stage pruned caches by the shared version
+# prefix - the other runs' checkpoints included. s3 then found nothing where s2 had just saved.
 concurrency:
-  group: vortexia-android-${{ github.ref }}-${{ github.run_id }}
+  group: vortexia-android-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -421,7 +424,7 @@ jobs:
           fi
 
       - name: Save checkpoint
-        if: always() && steps.build.outputs.finished != 'true'
+        if: always() && steps.build.outcome == 'success' && steps.build.outputs.finished != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
@@ -435,8 +438,9 @@ jobs:
         run: |
           CURRENT="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s1"
           PREFIX="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-"
+          RUN_PREFIX="$PREFIX${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-"
           gh api "repos/${{ github.repository }}/actions/caches?per_page=100" \
-            --jq ".actions_caches[] | select(.key | startswith(\"$PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
+            --jq ".actions_caches[] | select(.key | startswith(\"$RUN_PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
             | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null; done || true
 
       - name: Upload APK
@@ -803,7 +807,7 @@ jobs:
           fi
 
       - name: Save checkpoint
-        if: always() && steps.build.outputs.finished != 'true'
+        if: always() && steps.build.outcome == 'success' && steps.build.outputs.finished != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
@@ -817,8 +821,9 @@ jobs:
         run: |
           CURRENT="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s2"
           PREFIX="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-"
+          RUN_PREFIX="$PREFIX${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-"
           gh api "repos/${{ github.repository }}/actions/caches?per_page=100" \
-            --jq ".actions_caches[] | select(.key | startswith(\"$PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
+            --jq ".actions_caches[] | select(.key | startswith(\"$RUN_PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
             | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null; done || true
 
       - name: Upload APK
@@ -1185,7 +1190,7 @@ jobs:
           fi
 
       - name: Save checkpoint
-        if: always() && steps.build.outputs.finished != 'true'
+        if: always() && steps.build.outcome == 'success' && steps.build.outputs.finished != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
@@ -1199,8 +1204,9 @@ jobs:
         run: |
           CURRENT="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s3"
           PREFIX="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-"
+          RUN_PREFIX="$PREFIX${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-"
           gh api "repos/${{ github.repository }}/actions/caches?per_page=100" \
-            --jq ".actions_caches[] | select(.key | startswith(\"$PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
+            --jq ".actions_caches[] | select(.key | startswith(\"$RUN_PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
             | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null; done || true
 
       - name: Upload APK
@@ -1567,7 +1573,7 @@ jobs:
           fi
 
       - name: Save checkpoint
-        if: always() && steps.build.outputs.finished != 'true'
+        if: always() && steps.build.outcome == 'success' && steps.build.outputs.finished != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
@@ -1581,8 +1587,9 @@ jobs:
         run: |
           CURRENT="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s4"
           PREFIX="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-"
+          RUN_PREFIX="$PREFIX${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-"
           gh api "repos/${{ github.repository }}/actions/caches?per_page=100" \
-            --jq ".actions_caches[] | select(.key | startswith(\"$PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
+            --jq ".actions_caches[] | select(.key | startswith(\"$RUN_PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
             | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null; done || true
 
       - name: Upload APK
@@ -1949,7 +1956,7 @@ jobs:
           fi
 
       - name: Save checkpoint
-        if: always() && steps.build.outputs.finished != 'true'
+        if: always() && steps.build.outcome == 'success' && steps.build.outputs.finished != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
@@ -1963,8 +1970,9 @@ jobs:
         run: |
           CURRENT="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s5"
           PREFIX="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-"
+          RUN_PREFIX="$PREFIX${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-"
           gh api "repos/${{ github.repository }}/actions/caches?per_page=100" \
-            --jq ".actions_caches[] | select(.key | startswith(\"$PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
+            --jq ".actions_caches[] | select(.key | startswith(\"$RUN_PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
             | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null; done || true
 
       - name: Upload APK
@@ -2331,7 +2339,7 @@ jobs:
           fi
 
       - name: Save checkpoint
-        if: always() && steps.build.outputs.finished != 'true'
+        if: always() && steps.build.outcome == 'success' && steps.build.outputs.finished != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.vol.outputs.workroot }}/vx/checkpoint
@@ -2345,8 +2353,9 @@ jobs:
         run: |
           CURRENT="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-s6"
           PREFIX="vx-out-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.src_sha }}-"
+          RUN_PREFIX="$PREFIX${{ inputs.arch }}-${{ inputs.desktop_android }}-${{ github.run_id }}-"
           gh api "repos/${{ github.repository }}/actions/caches?per_page=100" \
-            --jq ".actions_caches[] | select(.key | startswith(\"$PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
+            --jq ".actions_caches[] | select(.key | startswith(\"$RUN_PREFIX\")) | select(.key != \"$CURRENT\") | .id" \
             | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null; done || true
 
       - name: Upload APK
